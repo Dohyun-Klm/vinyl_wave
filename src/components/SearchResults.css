@@ -52,7 +52,7 @@
   justify-content: center;
   font-size: 16px;
   font-weight: 500;
-  color: var(--text);
+  color: var(--vinyl-ivory);
   text-align: center;
   flex-shrink: 0;
   border: 1px solid var(--border);
@@ -120,6 +120,12 @@
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner {
+    animation: none;
+  }
 }
 
 @keyframes spin {

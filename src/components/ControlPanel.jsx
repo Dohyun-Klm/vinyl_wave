@@ -85,23 +85,17 @@ function ControlPanel({ currentTrack, onTrackSelect }) {
 
   return (
     <div className="control-panel">
-      {/* Play/Pause controls - 활성화된 상태로 전환 */}
       <div className="playback-controls">
         <button 
-          className={`playback-btn ${currentTrack ? 'active' : ''}`}
-          onClick={() => {
-            // 향후 실제 재생 로직 구현 시 처리
-            console.log('Play/Pause:', currentTrack);
-          }}
-          title={currentTrack ? 'Pause' : 'Play (Demo)'}
-          aria-label="Play/Pause"
+          className="playback-btn"
+          disabled
+          title="재생 (Demo)"
         >
-          <span className="btn-text">▶ {currentTrack ? 'Pause' : 'Play'}</span>
-          {currentTrack && <span className="btn-badge">Ready</span>}
+          재생 (Demo)
         </button>
         <button 
           className="skip-btn" 
-          disabled={!currentTrack}
+          disabled
           title="Skip Back (Demo)"
           aria-label="Skip Backward"
         >
@@ -109,7 +103,7 @@ function ControlPanel({ currentTrack, onTrackSelect }) {
         </button>
         <button 
           className="skip-btn" 
-          disabled={!currentTrack}
+          disabled
           title="Skip Forward (Demo)"
           aria-label="Skip Forward"
         >
@@ -161,31 +155,31 @@ function ControlPanel({ currentTrack, onTrackSelect }) {
 
       {/* Platform selector - 활성화된 상태로 전환 */}
       <div className="platform-selector">
-        <h3 className="selector-title">Platform</h3>
+        <h3 className="selector-title">검색 플랫폼 (Demo)</h3>
         <div className="platform-group">
           <button 
-            className={`platform-btn youtube ${activePlatform === 'youtube' ? 'active' : ''}`}
+            className="platform-btn"
+            aria-pressed={activePlatform === 'youtube'}
             onClick={() => handlePlatformChange('youtube')}
             title="Search YouTube"
           >
             YouTube
-            {activePlatform !== 'youtube' && <span className="btn-badge">Demo</span>}
           </button>
           <button 
-            className={`platform-btn soundcloud ${activePlatform === 'soundcloud' ? 'active' : ''}`}
+            className="platform-btn"
+            aria-pressed={activePlatform === 'soundcloud'}
             onClick={() => handlePlatformChange('soundcloud')}
             title="Search SoundCloud"
           >
             SoundCloud
-            {activePlatform !== 'soundcloud' && <span className="btn-badge">Demo</span>}
           </button>
           <button 
-            className={`platform-btn all ${activePlatform === 'all' ? 'active' : ''}`}
+            className="platform-btn"
+            aria-pressed={activePlatform === 'all'}
             onClick={() => handlePlatformChange('all')}
             title="Search All Platforms"
           >
-            All
-            {activePlatform !== 'all' && <span className="btn-badge">Demo</span>}
+            전체
           </button>
         </div>
         {activePlatform !== 'all' && (

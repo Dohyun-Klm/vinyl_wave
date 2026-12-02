@@ -26,20 +26,11 @@
   color: var(--text);
 }
 
-/* 상단 로고 영역 */
-.header {
-  width: 100%;
-  padding: 24px 0;
-  border-bottom: 1px solid var(--border);
-  text-align: center;
-}
-
-.header h1 {
-  font-size: 28px;
-  font-weight: 400;
-  letter-spacing: -0.56px;
-  color: var(--text-h);
-  margin: 0 0 8px 0;
+#app-root {
+  width: min(100%, 32rem);
+  padding: 0 1.5rem 2rem;
+  display: grid;
+  justify-items: center;
 }
 
 /* 중앙 턴테이블 캔버스 */
@@ -54,5 +45,3 @@
   justify-content: center;
   gap: 24px;
 }
-
-/* 제어판 */

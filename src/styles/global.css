@@ -1,16 +1,44 @@
-/* Global styles - reset handled by Astryx Core */
-
-/* Base typography and layout from Astryx theme tokens */
 :root {
-  font-family: var(--font-sans);
+  --bg: #f6f0e4;
+  --text: #4b4235;
+  --text-h: #29251c;
+  --border: #938977;
+  --accent: #424e2c;
+  --accent-bg: #e5e7d7;
+  --accent-bg-alt: #d5dbc3;
+  --sans: "Segoe UI", "Malgun Gothic", sans-serif;
+  --serif: Georgia, "Batang", serif;
+  font-family: var(--sans);
   font-size: 16px;
   line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  overflow-x: clip;
+}
+
+button, input {
+  font: inherit;
+}
+
+button:enabled {
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--bg);
 }
 
 /* Focus styles for accessibility */
-a:focus-visible,
-button:focus-visible,
-input:focus-visible {
+:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

@@ -110,9 +110,8 @@ function Turntable({ isPlaying = false, albumCover, trackTitle, artist, onPlayTo
             disabled={false}
             title="Play/Pause"
           >
-            <span className="btn-text">▶ Play</span>
+            <span className="btn-text">LP 회전 (Demo)</span>
           </button>
-          <span className="status">Ready to play</span>
         </div>
       )}
     </div>

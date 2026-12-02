@@ -9,32 +9,32 @@
 }
 
 .playback-btn, .skip-btn {
-  cursor: not-allowed;
-  opacity: 0.6;
-  transition: all 0.2s;
+  gap: 4px;
 }
 
-.playback-btn:hover, .skip-btn:hover {
-  opacity: 0.8;
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.playback-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .playback-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: 2px solid var(--border);
-  background: var(--vinyl-dark);
-  color: var(--vinyl-cream);
-  font-size: 18px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 16px;
   font-weight: 400;
-}
-
-.playback-btn:hover {
-  background: var(--vinyl-brown);
-  border-color: var(--vinyl-tonearm);
 }
 
 .skip-btn {
@@ -66,26 +66,15 @@
   font-weight: 300;
 }
 
-.playback-btn::after,
-.skip-btn::after {
-  content: '목업';
-  font-size: 10px;
-}
-
 /* Platform selector active styles */
-.platform-btn.active {
-  opacity: 1;
-  cursor: pointer;
+.platform-btn[aria-pressed="true"] {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.platform-btn[aria-pressed="false"]:hover {
   background: var(--accent-bg);
-}
-
-.platform-btn.active:hover {
-  opacity: 1;
-  background: var(--accent-bg-alt);
-}
-
-.platform-btn.active::after {
-  content: none;
 }
 
 .search-area {
@@ -131,6 +120,8 @@
 
 .platform-group {
   display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -144,27 +135,7 @@
   background: var(--bg);
   color: var(--text);
   font-size: 14px;
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.platform-btn:hover {
-  opacity: 0.8;
-}
-
-.platform-btn::after {
-  content: '목업';
-  font-size: 10px;
-}
-
-.platform-btn.youtube {
-  color: #ff0000;
-  font-weight: 500;
-}
-
-.platform-btn.soundcloud {
-  color: #ff5500;
-  font-weight: 500;
+  gap: 4px;
 }
 
 .playlist-area {
