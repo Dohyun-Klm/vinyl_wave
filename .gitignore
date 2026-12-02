@@ -22,6 +22,16 @@ node_modules/
 *.log
 .env*
 !.env.example
+/backend/data/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.db.bak
+*.sqlite.bak
+/backups/
 
 # 테스트 및 분석
 coverage/
