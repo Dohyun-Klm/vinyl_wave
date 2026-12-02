@@ -96,6 +96,13 @@
 
 .search-input {
   flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border, currentColor);
+  border-radius: 6px;
+  background: var(--bg, var(--vinyl-ivory));
+  color: inherit;
+  font: inherit;
 }
 
 .badge-badge {

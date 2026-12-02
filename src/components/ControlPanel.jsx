@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { TextInput } from '@astryxdesign/core';
 import { usePlatformSearch } from '../hooks/usePlatformSearch';
 import SearchResults from './SearchResults';
 import './ControlPanel.css';
@@ -136,11 +135,13 @@ function ControlPanel({ currentTrack, onTrackSelect }) {
 
       {/* Search area - 실제 검색 기능으로 전환 */}
       <div className="search-area">
-        <TextInput 
-          placeholder="Search songs, artists, albums..." 
+        <input
+          type="search"
+          className="search-input"
+          aria-label="음악, 아티스트, 앨범 검색"
+          placeholder="음악, 아티스트, 앨범 검색"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          classNames={{ root: 'search-input' }}
         />
         {searchQuery && (
           <button 
