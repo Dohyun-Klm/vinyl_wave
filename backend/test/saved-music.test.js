@@ -102,12 +102,15 @@ test('saved tracks, favorites, and sessions survive reopening the database', asy
   const { body: track } = await write(agent, 'post', `/playlists/${list.id}/tracks`, soundcloud).expect(201)
   const favorite = await write(agent, 'post', '/favorites', { trackId: track.trackId }).expect(201)
   await write(agent, 'post', '/favorites', soundcloud).expect(200, favorite.body)
+  await write(agent, 'post', '/library/shared', { trackId: track.trackId }).expect(201)
 
   const { headers } = await write(agent, 'post', '/auth/login', { username: 'alice', password }).expect(200)
   const cookie = headers['set-cookie'][0].split(';')[0]
   db.close()
   db = openDatabase(file)
   const reopened = request(createApp(db))
+  const shared = await reopened.get('/api/v1/library/shared').expect(200)
+  assert.equal(shared.body[0].sourceUrl, soundcloud.url)
   await reopened.get('/api/v1/auth/me').set('Cookie', cookie).expect(200)
   await reopened.get('/api/v1/favorites').set('Cookie', cookie).expect(200, [favorite.body])
   const playlist = await reopened.get(`/api/v1/playlists/${list.id}`).set('Cookie', cookie).expect(200)
@@ -117,4 +120,22 @@ test('saved tracks, favorites, and sessions survive reopening the database', asy
   await write(reopened, 'delete', `/favorites/${track.trackId}`).set('Cookie', cookie).expect(204)
   await reopened.get('/api/v1/favorites').set('Cookie', cookie).expect(200, [])
   await reopened.get(`/api/v1/playlists/${list.id}`).set('Cookie', cookie).expect(200, playlist.body)
+})
+
+test('favorites enforce capacity without rejecting a repeat of an existing favorite', async context => {
+  const { app, db } = fixture(context)
+  const { agent, id } = await member(app, 'alice')
+  const first = await write(agent, 'post', '/favorites', youtube).expect(201)
+  db.prepare(`
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 499)
+    INSERT INTO tracks (user_id, platform, external_id, source_url, title)
+    SELECT ?, 'youtube', 'test' || i, 'https://example.com', 'Track' FROM n
+  `).run(id)
+  db.prepare(`
+    INSERT INTO favorites (user_id, track_id, created_at)
+    SELECT user_id, id, 0 FROM tracks WHERE id <> ?
+  `).run(first.body.trackId)
+  await write(agent, 'post', '/favorites', youtube).expect(200, first.body)
+  await write(agent, 'post', '/favorites', soundcloud).expect(409, { error: { code: 'FAVORITE_LIMIT' } })
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM tracks').get().count, 500)
 })

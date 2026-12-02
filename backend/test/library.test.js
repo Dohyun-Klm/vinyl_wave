@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import request from 'supertest'
+import { bootstrapAdmin } from '../src/auth.js'
+import { fixture, member, password, write } from './fixtures/api.js'
+
+const kindOfBlue = {
+  url: 'https://youtu.be/M7lc1UVf-VE',
+  title: 'Blue in Green',
+  artist: 'Miles Davis',
+  album: 'Kind of Blue',
+}
+const playlist = {
+  url: 'https://soundcloud.com/forss/sets/soulhack?utm_source=sample',
+  title: 'Soulhack',
+  artist: 'Forss',
+  album: 'Soulhack',
+}
+
+test('personal search returns the current member’s saved music only', async context => {
+  const { app, db, api } = fixture(context)
+  const { agent: alice } = await member(app, 'alice')
+  const { agent: bob } = await member(app, 'bob')
+  const track = (await write(alice, 'post', '/favorites', kindOfBlue).expect(201)).body
+  const { body: list } = await write(alice, 'post', '/playlists', { name: 'Jazz' }).expect(201)
+  await write(alice, 'post', `/playlists/${list.id}/tracks`, { trackId: track.trackId }).expect(201)
+  await write(bob, 'post', '/favorites', { ...playlist, artist: 'Björk' }).expect(201)
+
+  await api.get('/api/v1/library/mine').expect(401)
+  for (const q of ['blue in green', 'MILES', 'kind OF BLUE']) {
+    const { body } = await alice.get('/api/v1/library/mine').query({ q }).expect(200)
+    assert.deepEqual(body.map(item => item.trackId), [track.trackId])
+    assert.equal(body[0].sharedId, null)
+  }
+  const unicode = await bob.get('/api/v1/library/mine').query({ q: 'BJÖRK' }).expect(200)
+  assert.equal(unicode.body[0].artist, 'Björk')
+  await bob.get('/api/v1/library/mine').query({ q: 'kind of blue' }).expect(200, [])
+  await alice.get('/api/v1/library/mine').query({ userId: 2 }).expect(400)
+  await alice.get('/api/v1/library/mine').query({ q: '%' }).expect(200, [])
+  await api.get('/api/v1/library/shared').expect(200, [])
+
+  await bootstrapAdmin(db, 'admin', password)
+  const admin = request.agent(app)
+  await write(admin, 'post', '/auth/login', { username: 'admin', password }).expect(200)
+  await admin.get('/api/v1/library/mine').expect(200, [])
+  await admin.get(`/api/v1/playlists/${list.id}`).expect(404)
+})
+
+test('a saved SoundCloud playlist is public only after its owner publishes it', async context => {
+  const { app, api } = fixture(context)
+  const { agent: alice } = await member(app, 'alice')
+  const { agent: bob } = await member(app, 'bob')
+  const { body: track } = await write(alice, 'post', '/favorites', playlist).expect(201)
+  await api.get('/api/v1/library/shared').query({ q: 'soul' }).expect(200, [])
+  await write(api, 'post', '/library/shared', { trackId: track.trackId }).expect(401)
+  await write(bob, 'post', '/library/shared', { trackId: track.trackId }).expect(404)
+  const published = await write(alice, 'post', '/library/shared', { trackId: track.trackId }).expect(201)
+  await write(alice, 'post', '/library/shared', { trackId: track.trackId }).expect(200, published.body)
+  const publicRow = {
+    platform: 'soundcloud', externalId: '/forss/sets/soulhack',
+    sourceUrl: 'https://soundcloud.com/forss/sets/soulhack',
+    title: 'Soulhack', artist: 'Forss', album: 'Soulhack',
+  }
+  await api.get('/api/v1/library/shared').query({ q: 'soul' }).expect(200, [publicRow])
+  await api.get('/api/v1/library/shared').query({ limit: 21 }).expect(400)
+  await api.get('/api/v1/library/shared?q=one&q=two').expect(400)
+  await api.get('/api/v1/library/shared/mine').expect(401)
+  await bob.get('/api/v1/library/shared/mine').expect(200, [])
+  await write(bob, 'delete', `/library/shared/${published.body.sharedId}`).expect(404)
+
+  await write(alice, 'delete', `/favorites/${track.trackId}`).expect(204)
+  await alice.get('/api/v1/library/mine').expect(200, [])
+  await alice.get('/api/v1/library/shared/mine').expect(200, [{ ...published.body, ...publicRow }])
+  await api.get('/api/v1/library/shared').expect(200, [publicRow])
+  await write(alice, 'delete', `/library/shared/${published.body.sharedId}`).expect(204)
+  await api.get('/api/v1/library/shared').expect(200, [])
+})
+
+test('two public registrations of the same video return one result', async context => {
+  const { app, api } = fixture(context)
+  const { agent: alice } = await member(app, 'alice')
+  const { agent: bob } = await member(app, 'bob')
+  const first = await write(alice, 'post', '/favorites', kindOfBlue).expect(201)
+  const second = await write(bob, 'post', '/favorites', { ...kindOfBlue, title: 'Private label' }).expect(201)
+  const firstShare = await write(alice, 'post', '/library/shared', { trackId: first.body.trackId }).expect(201)
+  await api.get('/api/v1/library/shared').query({ q: 'Private label' }).expect(200, [])
+  const secondShare = await write(bob, 'post', '/library/shared', { trackId: second.body.trackId }).expect(201)
+  const { body } = await api.get('/api/v1/library/shared').expect(200)
+  assert.equal(body.length, 1)
+  assert.equal(body[0].title, 'Private label')
+  await write(bob, 'delete', `/library/shared/${secondShare.body.sharedId}`).expect(204)
+  const remaining = await api.get('/api/v1/library/shared').expect(200)
+  assert.equal(remaining.body[0].title, kindOfBlue.title)
+  await write(alice, 'delete', `/library/shared/${firstShare.body.sharedId}`).expect(204)
+  await api.get('/api/v1/library/shared').expect(200, [])
+})
+
+test('publishing at the cap allows a retry of an existing publication', async context => {
+  const { app, db } = fixture(context)
+  const { agent, id } = await member(app, 'alice')
+  const favorite = await write(agent, 'post', '/favorites', playlist).expect(201)
+  db.prepare(`
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500)
+    INSERT INTO tracks (user_id, platform, external_id, source_url, title)
+    SELECT ?, 'youtube', 'test' || i, 'https://example.com', 'Track' FROM n
+  `).run(id)
+  db.prepare(`
+    INSERT INTO shared_tracks (track_id, title, artist, album, created_at)
+    SELECT id, title, artist, album, 0 FROM tracks WHERE platform = 'youtube'
+  `).run()
+  await write(agent, 'post', '/library/shared', { trackId: favorite.body.trackId }).expect(409)
+  const published = db.prepare('SELECT track_id FROM shared_tracks LIMIT 1').get().track_id
+  await write(agent, 'post', '/favorites', { trackId: published }).expect(201)
+  await write(agent, 'post', '/library/shared', { trackId: published }).expect(200)
+})

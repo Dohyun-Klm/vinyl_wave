@@ -7,3 +7,5 @@ Node.js 24에서 저장소 루트의 `npm ci`로 의존성을 설치합니다.
 - `npm test`, `npm run lint`, `npm run build`를 루트에서 실행합니다. 정적 빌드는 `frontend/dist/`에 생성됩니다.
 
 Vite는 루트 `public/`에서 공용 에셋을 읽습니다.
+
+Express는 기본적으로 `backend/data/vinyl-wave.sqlite`를 열고 마이그레이션을 자동 적용합니다. 저장 위치나 초기 관리자 설정이 필요하면 루트 `.env`에 `.env.example`의 해당 이름을 사용합니다. 회원·저장곡·공용 음반 선반 API와 운영 설정은 [03-E API 문서](docs/03-E.md)에 있습니다.

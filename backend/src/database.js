@@ -21,6 +21,7 @@ export function openDatabase(path) {
   const db = new DatabaseSync(path)
   try {
     db.exec('PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL')
+    db.function('search_text', { deterministic: true }, text => text.normalize('NFKC').toLowerCase())
     transaction(db, () => {
       const { user_version: version } = db.prepare('PRAGMA user_version').get()
       if (version > 1) throw new Error('Unsupported database version')
