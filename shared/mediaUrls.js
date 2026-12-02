@@ -1,0 +1,39 @@
+const youtubeHosts = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com']);
+const soundCloudHosts = new Set(['soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com']);
+const profileSections = new Set(['albums', 'likes', 'popular-tracks', 'reposts', 'sets', 'tracks']);
+
+export function getMediaSource(input) {
+  let url;
+  try {
+    url = new URL(input.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+  const path = url.pathname.replace(/\/$/, '');
+
+  if (youtubeHosts.has(url.hostname) || url.hostname === 'youtu.be') {
+    let videoId;
+    if (url.hostname === 'youtu.be') videoId = path.slice(1);
+    else if (path === '/watch') videoId = url.searchParams.get('v');
+    else videoId = /^\/(?:embed|shorts|live)\/([\w-]+)$/.exec(path)?.[1];
+    if (!videoId || !/^[\w-]{11}$/.test(videoId)) return null;
+    return {
+      platform: 'youtube',
+      externalId: videoId,
+      sourceUrl: `https://www.youtube.com/watch?v=${videoId}`,
+      kind: 'track',
+    };
+  }
+
+  if (!soundCloudHosts.has(url.hostname)) return null;
+  const playlist = /^\/[\w-]+\/sets\/[\w-]+$/.test(path);
+  const track = /^\/[\w-]+\/[\w-]+$/.test(path) && !profileSections.has(path.split('/')[2]);
+  if (!track && !playlist) return null;
+  return {
+    platform: 'soundcloud',
+    externalId: path.toLowerCase(),
+    sourceUrl: `https://soundcloud.com${path}`,
+    kind: playlist ? 'playlist' : 'track',
+  };
+}

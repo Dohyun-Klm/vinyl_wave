@@ -1,5 +1,5 @@
 CREATE TABLE users (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   nickname TEXT NOT NULL,
@@ -18,7 +18,7 @@ CREATE INDEX sessions_user_idx ON sessions(user_id);
 CREATE INDEX sessions_expiry_idx ON sessions(expires_at);
 
 CREATE TABLE tracks (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   platform TEXT NOT NULL CHECK (platform IN ('youtube', 'soundcloud')),
   external_id TEXT NOT NULL,
@@ -31,7 +31,7 @@ CREATE TABLE tracks (
 ) STRICT;
 
 CREATE TABLE playlists (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   created_at INTEGER NOT NULL,
@@ -41,7 +41,7 @@ CREATE TABLE playlists (
 CREATE INDEX playlists_user_idx ON playlists(user_id);
 
 CREATE TABLE playlist_tracks (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   playlist_id INTEGER NOT NULL,
   user_id INTEGER NOT NULL,
   track_id INTEGER NOT NULL,
@@ -64,7 +64,7 @@ CREATE TABLE favorites (
 CREATE INDEX favorites_track_idx ON favorites(track_id);
 
 CREATE TABLE shared_tracks (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   track_id INTEGER NOT NULL UNIQUE REFERENCES tracks(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
   artist TEXT NOT NULL,
