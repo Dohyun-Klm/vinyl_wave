@@ -97,11 +97,6 @@
   color: #c00;
 }
 
-.search-result-platform.soundcloud {
-  background: rgba(255, 85, 0, 0.12);
-  color: #e65100;
-}
-
 /* Loading state */
 .loading-indicator {
   display: flex;

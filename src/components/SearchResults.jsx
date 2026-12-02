@@ -1,19 +1,12 @@
-import { usePlatformSearch } from '../hooks/usePlatformSearch';
 import './SearchResults.css';
 
 /**
  * 검색 결과 표시 컴포넌트
  * @param {Object} props
- * @param {string} props.platform - 'youtube' | 'soundcloud' | 'all'
  * @param {Object} props.searchState - usePlatformSearch의 반환값
  */
-function SearchResults({ platform, searchState, onTrackSelect }) {
-  const { results, isLoading, error, total } = searchState;
-  
-  // 플랫폼 필터링
-  const displayResults = platform === 'all' 
-    ? results 
-    : results.filter(r => r.platform === platform);
+function SearchResults({ searchState, onTrackSelect }) {
+  const { results, isLoading, error } = searchState;
   
   if (isLoading) {
     return (
@@ -34,7 +27,7 @@ function SearchResults({ platform, searchState, onTrackSelect }) {
     );
   }
   
-  if (total === 0) {
+  if (results.length === 0) {
     return (
       <div className="empty-state">
         <h4 className="empty-title">검색 결과가 없습니다</h4>
@@ -45,7 +38,7 @@ function SearchResults({ platform, searchState, onTrackSelect }) {
   
   return (
     <div className="search-results">
-      {displayResults.map(result => (
+      {results.map(result => (
         <div 
           key={`${result.platform}:${result.trackId}`}
           className="search-result-item"

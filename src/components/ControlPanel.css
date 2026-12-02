@@ -94,6 +94,22 @@ button:disabled {
   font: inherit;
 }
 
+.soundcloud-input {
+  display: grid;
+  gap: 8px;
+}
+
+.soundcloud-input p {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.soundcloud-embed {
+  display: block;
+  border: 0;
+}
+
 .badge-badge {
   background: var(--accent-bg);
   color: var(--accent);

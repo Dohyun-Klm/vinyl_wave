@@ -1,87 +1,19 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { usePlatformSearch } from '../hooks/usePlatformSearch';
 import SearchResults from './SearchResults';
+import SoundCloudInput from './SoundCloudInput';
 import './ControlPanel.css';
 
 /**
  * ControlPanel - 검색 및 재생 컨트롤 영역
- * YouTube와 SoundCloud 통합 검색 지원
+ * YouTube 검색과 SoundCloud URL 입력
  * @param {Object} props
  * @param {Object|null} props.currentTrack - 현재 선택된 트랙
  * @param {Function} props.onTrackSelect - 트랙 선택 콜백
  */
 function ControlPanel({ currentTrack, onTrackSelect }) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [activePlatform, setActivePlatform] = useState('all');
-  
-  const {
-    results,
-    isLoading,
-    error,
-    total,
-    search,
-    searchYouTube,
-    searchSoundCloud,
-    clearResults,
-  } = usePlatformSearch();
-
-  // 검색어 변경 시 자동 검색 (디바운스 포함)
-  useEffect(() => {
-    const trimmedQuery = searchQuery.trim();
-    if (!trimmedQuery) {
-      clearResults();
-      return;
-    }
-
-    const debounce = setTimeout(() => {
-      if (activePlatform === 'all') {
-        search(trimmedQuery);
-      } else if (activePlatform === 'youtube') {
-        searchYouTube(trimmedQuery, 10);
-      } else {
-        searchSoundCloud(trimmedQuery, 10);
-      }
-    }, 300); // 300ms 디바운스
-
-    return () => clearTimeout(debounce);
-  }, [searchQuery, activePlatform, search, searchYouTube, searchSoundCloud, clearResults]);
-
-  /**
-   * 트랙 선택 처리
-   */
-  const handleTrackSelect = useCallback((track) => {
-    onTrackSelect?.(track);
-  }, [onTrackSelect]);
-
-  /**
-   * 플랫폼 버튼 클릭 시 검색 필터 변경
-   */
-  const handlePlatformChange = (platform) => {
-    setActivePlatform(platform);
-    // 새 플랫폼 선택 시 현재 검색어로 재검색
-    if (searchQuery.trim()) {
-      // 디바운스 처리를 위해 useEffect가 자동으로 재검색
-    } else {
-      clearResults();
-    }
-  };
-
-  /**
-   * 검색어 초기화
-   */
-  const handleClearSearch = () => {
-    setSearchQuery('');
-    clearResults();
-  };
-
-  // 플랫폼별 결과 카운트
-  const youtubeCount = results.filter(r => r.platform === 'youtube').length;
-  const soundcloudCount = results.filter(r => r.platform === 'soundcloud').length;
-
-  // 현재 선택된 트랙 하이라이트
-  const isTrackSelected = (track) => {
-    return currentTrack?.trackId === track.trackId && currentTrack?.platform === track.platform;
-  };
+  const [activePlatform, setActivePlatform] = useState('youtube');
 
   return (
     <div className="control-panel">
@@ -127,85 +59,70 @@ function ControlPanel({ currentTrack, onTrackSelect }) {
         </div>
       )}
 
-      {/* Search area - 실제 검색 기능으로 전환 */}
-      <div className="search-area">
-        <input
-          type="search"
-          className="search-input"
-          aria-label="음악, 아티스트, 앨범 검색"
-          placeholder="음악, 아티스트, 앨범 검색"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-        {searchQuery && (
-          <button 
-            className="clear-btn" 
-            onClick={handleClearSearch}
-            title="Clear search"
-            aria-label="Clear search"
-          >
-            ✕
-          </button>
-        )}
-        {isLoading && <span className="badge-badge">검색</span>}
-        {!isLoading && total > 0 && (
-          <span className="badge-badge">{total}개</span>
-        )}
-      </div>
-
-      {/* Platform selector - 활성화된 상태로 전환 */}
       <div className="platform-selector">
-        <h3 className="selector-title">검색 플랫폼 (Demo)</h3>
+        <h3 className="selector-title">음악 플랫폼</h3>
         <div className="platform-group">
           <button 
             className="platform-btn"
             aria-pressed={activePlatform === 'youtube'}
-            onClick={() => handlePlatformChange('youtube')}
-            title="Search YouTube"
+            onClick={() => setActivePlatform('youtube')}
           >
             YouTube
           </button>
           <button 
             className="platform-btn"
             aria-pressed={activePlatform === 'soundcloud'}
-            onClick={() => handlePlatformChange('soundcloud')}
-            title="Search SoundCloud"
+            onClick={() => setActivePlatform('soundcloud')}
           >
             SoundCloud
           </button>
-          <button 
-            className="platform-btn"
-            aria-pressed={activePlatform === 'all'}
-            onClick={() => handlePlatformChange('all')}
-            title="Search All Platforms"
-          >
-            전체
-          </button>
         </div>
-        {activePlatform !== 'all' && (
-          <span className="platform-hint">
-            {activePlatform === 'youtube' ? 'YouTube' : 'SoundCloud'} 검색 (API 키 필요)
-          </span>
+      </div>
+
+      {activePlatform === 'soundcloud' ? <SoundCloudInput /> : (
+        <YouTubeSearch
+          query={searchQuery}
+          onQueryChange={setSearchQuery}
+          onTrackSelect={onTrackSelect}
+        />
+      )}
+    </div>
+  );
+}
+
+function YouTubeSearch({ query, onQueryChange, onTrackSelect }) {
+  const searchState = usePlatformSearch(query.trim());
+  const { results, isLoading, error } = searchState;
+
+  return (
+    <>
+      <div className="search-area">
+        <input
+          type="search"
+          className="search-input"
+          aria-label="음악, 아티스트, 앨범 검색"
+          placeholder="음악, 아티스트, 앨범 검색"
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+        />
+        {query && (
+          <button
+            className="clear-btn"
+            onClick={() => onQueryChange('')}
+            aria-label="Clear search"
+          >
+            ✕
+          </button>
+        )}
+        {isLoading && <span className="badge-badge">검색</span>}
+        {!isLoading && results.length > 0 && (
+          <span className="badge-badge">{results.length}개</span>
         )}
       </div>
 
-      {/* Platform results summary */}
-      {activePlatform === 'all' && results.length > 0 && (
-        <div className="platform-summary">
-          <span className="summary-item">
-            <span className="summary-label">YouTube:</span> {youtubeCount}개
-          </span>
-          <span className="summary-item">
-            <span className="summary-label">SoundCloud:</span> {soundcloudCount}개
-          </span>
-        </div>
-      )}
-
-      {/* Search Results */}
-      <SearchResults 
-        platform={activePlatform}
-        searchState={{ results, isLoading, error, total }}
-        onTrackSelect={handleTrackSelect}
+      <SearchResults
+        searchState={searchState}
+        onTrackSelect={onTrackSelect}
       />
 
       {/* Playlist area - 검색된 트랙 표시 */}
@@ -218,11 +135,11 @@ function ControlPanel({ currentTrack, onTrackSelect }) {
             </div>
           )}
           
-          {!error && results.length > 0 && results.map((track, index) => (
+          {!error && results.length > 0 && results.map((track) => (
             <div 
               key={`${track.platform}:${track.trackId}`}
               className="playlist-track"
-              onClick={() => handleTrackSelect(track)}
+              onClick={() => onTrackSelect?.(track)}
             >
               <div className="track-artwork">
                 {track.artworkUrl ? (
@@ -246,7 +163,7 @@ function ControlPanel({ currentTrack, onTrackSelect }) {
             </div>
           ))}
           
-          {!error && results.length === 0 && !isLoading && searchQuery && (
+          {!error && results.length === 0 && !isLoading && query && (
             <div className="empty-state">
               <h4 className="empty-title">검색된 트랙이 없습니다</h4>
               <p className="empty-description">다른 키워드로 검색해보세요</p>
@@ -254,7 +171,7 @@ function ControlPanel({ currentTrack, onTrackSelect }) {
           )}
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
