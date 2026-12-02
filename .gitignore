@@ -4,11 +4,11 @@
 .env.*.local
 
 # Vite 빌드 산출물
-/dist
-/.vite
+dist/
+.vite/
 
 # Node.js 의존성
-/node_modules
+node_modules/
 /.pnpm-store
 
 # IDE 및 OS
@@ -21,6 +21,7 @@
 # 프로젝트 특이 파일
 *.log
 .env*
+!.env.example
 
 # 테스트 및 분석
 coverage/
