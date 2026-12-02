@@ -16,6 +16,6 @@ LP 카페에서 음반을 고르고 감상석에 앉아 듣는 경험을 제공�
 
 ## Constraints
 
-YouTube와 SoundCloud의 공식 임베드로 재생한다. SoundCloud는 트랙 및 플레이리스트 URL을 받는다. YouTube 검색 제공자는 03-C에서 결정한다. 현재 대기열은 브라우저에서 관리한다.
+YouTube 영상 URL과 SoundCloud 트랙·플레이리스트 URL을 받아 공식 임베드로 재생한다. YouTube에서 새 곡을 찾아 링크를 가져온다. 현재 대기열은 브라우저에서 관리한다.
 
 데스크톱 시안 세 개를 비교한 뒤 사용자가 선택한 방향을 디자인 기준으로 기록한다. [개발 계획](https://app.notion.com/p/422a7b2a44738087a600eb59ce716e71)
