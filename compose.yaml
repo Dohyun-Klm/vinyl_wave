@@ -1,0 +1,61 @@
+name: vinyl-wave
+
+x-logging: &bounded-logs
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:${VINYL_WAVE_PORT:-3020}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    cpus: 0.25
+    mem_limit: 128m
+    restart: unless-stopped
+    stop_grace_period: 15s
+    logging: *bounded-logs
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      NODE_ENV: "${NODE_ENV:-development}"
+      APP_ORIGIN: "${APP_ORIGIN:-http://127.0.0.1:${VINYL_WAVE_PORT:-3020}}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME:-}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      TRUST_PROXY: "${TRUST_PROXY:-}"
+    volumes:
+      - data:/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --input-type=module
+        - -e
+        - "if (!(await fetch('http://127.0.0.1:3000/api/health')).ok) process.exitCode = 1"
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    cpus: 0.75
+    mem_limit: 512m
+    restart: unless-stopped
+    stop_grace_period: 20s
+    logging: *bounded-logs
+
+volumes:
+  data:
