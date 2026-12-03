@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- LP Record - 턴테이블 중심점 (200, 200) -->
+  
+  <!-- 레코드 본체 -->
+  <circle cx="200" cy="200" r="190" fill="#1a1a1a"/>
+  
+  <!-- 레코드 가장자리 그림자 효과 -->
+  <circle cx="200" cy="200" r="190" fill="none" stroke="rgba(0,0,0,0.3)" stroke-width="2"/>
+  
+  <!-- 중앙 레이블 자리 -->
+  <circle cx="200" cy="200" r="100" fill="#3a3a3a"/>
+  
+  <!-- 중앙 구멍 (12x12px 핀 자리와 정렬) -->
+  <circle cx="200" cy="200" r="6" fill="#5a4d3d"/>
+  
+  <!-- 미세한 리듬 줄 (시각적 텍스처) -->
+  <path d="M200 100 L200 300 M100 200 L300 200" stroke="rgba(255,255,255,0.05)" stroke-width="1" stroke-dasharray="3,3"/>
+</svg>

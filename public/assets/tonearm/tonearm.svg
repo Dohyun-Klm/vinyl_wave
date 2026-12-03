@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60">
+  <!-- Tonearm - 80x72px 기준 스케일 -->
+  <!-- 회전 중심점: (50, 6) - 아래 끝에서 좌우로 향함 -->
+  
+  <!-- 톤암 팔 -->
+  <rect x="5" y="0" width="90" height="12" fill="#5a4d3d" rx="2"/>
+  
+  <!-- 톤암 머체 -->
+  <rect x="92" y="0" width="8" height="12" fill="#2c2416" rx="2"/>
+  
+  <!-- 미니멀한 디테일 (선택적) -->
+  <line x1="30" y1="6" x2="50" y2="6" stroke="rgba(0,0,0,0.2)" stroke-width="1"/>
+</svg>
