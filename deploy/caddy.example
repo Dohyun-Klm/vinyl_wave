@@ -1,0 +1,3 @@
+vinyl-wave.example.invalid {
+    reverse_proxy 127.0.0.1:3020
+}
