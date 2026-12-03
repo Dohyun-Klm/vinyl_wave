@@ -1,0 +1,204 @@
+import { trackKey } from './playerState.js'
+
+export const initialPlayback = {
+  track: null, frame: null, status: 'idle', ready: false, seekable: false,
+  position: 0, duration: 0, volume: null, metadata: null, notice: '',
+}
+
+function bounded(value, max) {
+  return Math.min(max, Math.max(0, value))
+}
+
+export function createPlayback(onChange) {
+  let state = initialPlayback
+  let queue = []
+  let current
+  let generation = 0
+
+  function update(changes) {
+    if (Object.entries(changes).every(([key, value]) => Object.is(state[key], value))) return
+    state = { ...state, ...changes }
+    onChange(state)
+  }
+
+  function release() {
+    const previous = current
+    current = undefined
+    clearTimeout(previous?.timer)
+    previous?.adapter?.pause()
+  }
+
+  function open(track, visited = new Set(), notice = '') {
+    release()
+    const frame = { id: ++generation, platform: track.platform, url: track.sourceUrl }
+    current = { id: frame.id, key: trackKey(track), visited, wantsPlay: true }
+    update({ ...initialPlayback, volume: state.volume, track, frame, status: 'loading', notice })
+  }
+
+  function advance(session, error) {
+    if (session.finished) return
+    session.finished = true
+    clearTimeout(session.timer)
+    session.visited.add(session.key)
+    const index = queue.findIndex(track => trackKey(track) === session.key)
+    const next = queue.slice(index + 1).find(track => !session.visited.has(trackKey(track)))
+    if (next) {
+      open(next, session.visited, error ? `${state.track.title}을(를) 건너뛰었어요. ${error}` : '')
+    } else if (error) {
+      update({ status: 'error', notice: error })
+    } else {
+      update({ status: 'ended', position: state.duration || state.position, notice: '' })
+    }
+  }
+
+  function start(session) {
+    if (session.finished || !session.wantsPlay || !session.adapter) return
+    if (!session.visible || session.hidden) {
+      update({ status: 'waiting' })
+      return
+    }
+    session.wantsPlay = false
+    clearTimeout(session.timer)
+    session.timer = setTimeout(() => {
+      if (session === current) update({ status: 'blocked' })
+    }, 7000)
+    session.adapter.play()
+  }
+
+  function volume(value) {
+    if (!current?.adapter || !Number.isFinite(value)) return
+    current.volumeChangedAt = Date.now()
+    const next = bounded(value, 100)
+    current.adapter.setVolume(next)
+    update({ volume: next })
+  }
+
+  function sample(session, data) {
+    const readings = {}
+    if (Number.isFinite(data.duration)) readings.duration = Math.max(0, data.duration)
+    const duration = readings.duration ?? state.duration
+    if (Number.isFinite(data.position)) readings.position = bounded(data.position, duration || Infinity)
+    if (Number.isFinite(data.volume) && Date.now() - (session.volumeChangedAt || 0) >= 1000) {
+      readings.volume = bounded(data.volume, 100)
+    }
+    update(readings)
+  }
+
+  function receive(id, type, data) {
+    const session = current
+    if (session?.id !== id) return
+    switch (type) {
+      case 'visible':
+        session.visible = data
+        start(session)
+        break
+      case 'hidden':
+        session.hidden = data
+        if (data && state.frame.platform === 'youtube') session.adapter?.pause()
+        else start(session)
+        break
+      case 'ready':
+        if (session.adapter || session.finished) break
+        session.adapter = data
+        if (state.volume !== null) volume(state.volume)
+        update({ ready: true, status: session.hasPlayed ? state.status : 'ready' })
+        start(session)
+        break
+      case 'sample':
+        if (!session.finished) sample(session, data)
+        break
+      case 'metadata':
+        if (!session.finished) update({ metadata: data })
+        break
+      case 'playing':
+        if (session.hidden && state.frame.platform === 'youtube') {
+          session.adapter?.pause()
+          break
+        }
+        if (session.finished && state.status !== 'ended') break
+        if (session.finished) session.visited = new Set()
+        session.finished = false
+        session.wantsPlay = false
+        session.hasPlayed = true
+        clearTimeout(session.timer)
+        update({ status: 'playing', seekable: true })
+        break
+      case 'paused':
+      case 'buffering':
+        if (session.finished) break
+        if (type === 'paused') clearTimeout(session.timer)
+        update({ status: type })
+        break
+      case 'ended':
+        if (session.hasPlayed) advance(session)
+        break
+      case 'blocked':
+        if (session.finished || state.status === 'playing') break
+        clearTimeout(session.timer)
+        update({ status: 'blocked' })
+        break
+      case 'playlist-unknown':
+        if (!session.finished) {
+          update({ status: 'paused', notice: '플레이리스트의 마지막 곡을 확인할 수 없어요. 다음 곡을 직접 선택해 주세요.' })
+        }
+        break
+      case 'connection':
+        if (!session.adapter && !session.finished) update({ status: 'manual' })
+        break
+      case 'error':
+        if (data.skip) advance(session, data.message)
+        else if (!session.finished) {
+          session.finished = true
+          clearTimeout(session.timer)
+          update({ status: 'error', notice: data.message })
+        }
+        break
+    }
+  }
+
+  function play() {
+    if (!state.track) return
+    if (!current || current.finished) {
+      open(state.track)
+      return
+    }
+    if (state.status === 'playing') return
+    current.wantsPlay = true
+    start(current)
+  }
+
+  return {
+    receive,
+    setQueue(items) { queue = items },
+    select(track) {
+      if (current?.key === trackKey(track)) play()
+      else open(track)
+    },
+    upgrade(track) {
+      if (state.track?.linkOnly && !track.linkOnly && trackKey(state.track) === trackKey(track)) update({ track })
+    },
+    play,
+    pause() {
+      if (!current || current.finished) return
+      current.wantsPlay = false
+      clearTimeout(current.timer)
+      current.adapter?.pause()
+    },
+    stop() {
+      release()
+      update({ ...initialPlayback, track: state.track, volume: state.volume, status: 'stopped' })
+    },
+    reset() {
+      release()
+      update(initialPlayback)
+    },
+    dispose: release,
+    seek(seconds) {
+      if (!current?.adapter || !current.hasPlayed || current.finished || !state.duration || !Number.isFinite(seconds)) return
+      const position = bounded(seconds, state.duration)
+      current.adapter.seek(position)
+      update({ position })
+    },
+    volume,
+  }
+}

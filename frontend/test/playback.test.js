@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { createPlayback, initialPlayback } from '../src/services/playback.js'
+
+const first = { platform: 'youtube', externalId: 'first', title: 'First' }
+const second = { platform: 'soundcloud', externalId: 'second', title: 'Second' }
+const third = { platform: 'youtube', externalId: 'third', title: 'Third' }
+
+function fixture(context) {
+  let state = initialPlayback
+  const calls = []
+  const controls = {
+    play: () => calls.push(['play']),
+    pause: () => calls.push(['pause']),
+    seek: value => calls.push(['seek', value]),
+    setVolume: value => calls.push(['volume', value]),
+  }
+
+  const engine = createPlayback(next => { state = next })
+  engine.setQueue([first, second, third])
+  context.after(engine.dispose)
+  return {
+    engine,
+    calls,
+    queue: engine.setQueue,
+    get state() { return state },
+    event(type, data, id = state.frame.id) { engine.receive(id, type, data) },
+    ready() { engine.receive(state.frame.id, 'ready', controls) },
+  }
+}
+
+test('starts only after the current frame is visible and reacts to real playback events', context => {
+  const f = fixture(context)
+  f.engine.select(first)
+  f.ready()
+  f.ready()
+  assert.equal(f.state.status, 'waiting')
+  f.event('visible', true)
+  f.event('visible', true)
+  assert.deepEqual(f.calls, [['play']])
+  assert.equal(f.state.status, 'waiting')
+  f.event('buffering')
+  assert.equal(f.state.status, 'buffering')
+  f.event('playing')
+  f.event('sample', { position: 10, duration: 30, volume: 90 })
+  f.engine.seek(100)
+  f.engine.volume(35)
+  f.engine.pause()
+  assert.equal(f.state.status, 'playing')
+  f.event('paused')
+  assert.equal(f.state.status, 'paused')
+  assert.equal(f.state.position, 30)
+  assert.deepEqual(f.calls, [['play'], ['seek', 30], ['volume', 35], ['pause']])
+})
+
+test('late callbacks cannot change the current generation after a fast platform switch or stop', context => {
+  const f = fixture(context)
+  f.engine.select(first)
+  f.ready()
+  const firstId = f.state.frame.id
+  f.engine.select(second)
+  const secondId = f.state.frame.id
+  f.engine.select(third)
+  f.event('playing', undefined, firstId)
+  f.event('error', { skip: true, message: 'stale' }, secondId)
+  assert.equal(f.state.track, third)
+  assert.equal(f.state.status, 'loading')
+  assert.deepEqual(f.calls, [['pause']])
+  const thirdId = f.state.frame.id
+  f.engine.stop()
+  f.event('ready', {}, thirdId)
+  assert.equal(f.state.status, 'stopped')
+  assert.equal(f.state.frame, null)
+})
+
+test('ended uses the latest queue and consecutive errors never revisit played tracks', context => {
+  const f = fixture(context)
+  f.engine.select(first)
+  f.event('playing')
+  const firstId = f.state.frame.id
+  f.queue([first, third, second])
+  f.event('ended')
+  f.event('ended', undefined, firstId)
+  assert.equal(f.state.track, third)
+  assert.equal(f.state.notice, '')
+  f.event('error', { skip: true, message: 'removed' })
+  assert.equal(f.state.track, second)
+  assert.match(f.state.notice, /Third/)
+  f.queue([second, first, third])
+  f.event('error', { skip: true, message: 'private' })
+  assert.equal(f.state.track, second)
+  assert.equal(f.state.status, 'error')
+  f.engine.play()
+  f.event('playing')
+  f.queue([second])
+  f.event('ended')
+  f.event('ended')
+  assert.equal(f.state.status, 'ended')
+  assert.equal(f.state.track, second)
+})
+
+test('autoplay denial keeps the selected song and a new click can retry', context => {
+  const f = fixture(context)
+  f.engine.select(first)
+  f.ready()
+  f.event('visible', true)
+  f.event('blocked')
+  assert.equal(f.state.status, 'blocked')
+  assert.equal(f.state.track, first)
+  f.event('visible', true)
+  assert.deepEqual(f.calls, [['play']])
+  f.engine.play()
+  f.event('playing')
+  assert.equal(f.state.status, 'playing')
+  assert.deepEqual(f.calls, [['play'], ['play']])
+})
