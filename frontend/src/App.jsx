@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Header from './components/Header'
 import Entrance from './components/Entrance'
 import Turntable from './components/Turntable'
 import Library from './components/Library'
 import Player from './components/Player'
-import { getYouTubeEmbedUrl } from './services/youtubeUrl'
-import { getSoundCloudEmbedUrl } from './services/soundCloudUrl'
-import { addToQueue, moveQueueItem, platformNames, trackKey } from './services/playerState'
+import OfficialPlayer from './components/OfficialPlayer'
+import { createPlayback, initialPlayback } from './services/playback'
+import { addToQueue, moveQueueItem, platformNames, playbackLabels, trackKey } from './services/playerState'
 import './styles/vinyl-player.css'
 
 export default function App() {
@@ -14,13 +14,21 @@ export default function App() {
   const [arriving, setArriving] = useState(false)
   const [user, setUser] = useState(null)
   const [queue, setQueue] = useState([])
-  const [track, setTrack] = useState(null)
-  const [stopped, setStopped] = useState(false)
+  const [playback, setPlayback] = useState(initialPlayback)
+  const [engine] = useState(() => createPlayback(setPlayback))
   const focusTarget = useRef()
-  const status = track ? (stopped ? 'stopped' : 'ready') : 'idle'
-  const embed = track && !stopped && (
-    track.platform === 'youtube' ? getYouTubeEmbedUrl(track.sourceUrl) : getSoundCloudEmbedUrl(track.sourceUrl)
-  )
+  const { track, frame, status, metadata } = playback
+  const stopped = status === 'stopped'
+  const frameId = frame?.id
+  const displayedTrack = track && metadata ? {
+    ...track,
+    title: ((track.linkOnly || metadata.playlist) && metadata.title) || track.title,
+    artist: (metadata.playlist && metadata.artist) || track.artist || metadata.artist,
+    artworkUrl: (metadata.playlist && metadata.artworkUrl) || track.artworkUrl || metadata.artworkUrl,
+  } : track
+
+  useLayoutEffect(() => { engine.setQueue(queue) }, [engine, queue])
+  useEffect(() => engine.dispose, [engine])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -41,7 +49,7 @@ export default function App() {
     const id = focusTarget.current
     if (!id) return
     const target = document.getElementById(id)
-    if (id === 'official-player' || id === 'player-open') {
+    if (id === 'player-open') {
       target?.focus()
     } else {
       window.scrollTo(0, 0)
@@ -49,7 +57,7 @@ export default function App() {
       if (id === 'official-playback') target?.scrollIntoView({ block: 'nearest' })
     }
     focusTarget.current = null
-  }, [screen, stopped])
+  }, [screen, stopped, frameId])
 
   function goTo(next, id) {
     focusTarget.current = id
@@ -64,24 +72,20 @@ export default function App() {
 
   function exit() {
     setUser(null)
-    setTrack(null)
+    engine.reset()
     setQueue([])
-    setStopped(false)
     goTo('entrance', 'entrance-title')
   }
 
   function enqueue(item) {
     setQueue(items => addToQueue(items, item))
-    if (!item.linkOnly) {
-      setTrack(current => current?.linkOnly && trackKey(current) === trackKey(item) ? item : current)
-    }
+    engine.upgrade(item)
   }
 
   function selectTrack(item) {
     const known = queue.find(entry => trackKey(entry) === trackKey(item))
     enqueue(item)
-    setTrack(known && !known.linkOnly ? known : item)
-    setStopped(false)
+    engine.select(known && !known.linkOnly ? known : item)
   }
 
   function openFromLibrary(item) {
@@ -90,17 +94,21 @@ export default function App() {
   }
 
   function openPlayback() {
-    if (stopped) {
-      focusTarget.current = 'official-player'
-      setStopped(false)
-    } else {
-      document.getElementById('official-player')?.focus()
+    if (status === 'playing') return
+    if (!frame || status === 'error' || status === 'ended') {
+      focusTarget.current = 'official-playback'
+      engine.play()
+      return
     }
+    engine.play()
+    const section = document.getElementById('official-playback')
+    section?.scrollIntoView({ block: 'nearest' })
+    if (status === 'manual' || status === 'blocked') section?.querySelector('iframe')?.focus()
   }
 
   function stopPlayback() {
     focusTarget.current = 'player-open'
-    setStopped(true)
+    engine.stop()
   }
 
   if (screen === 'entrance') return <Entrance onEnter={enter} />
@@ -121,48 +129,50 @@ export default function App() {
               <span className="room-label">음반 선반 <span aria-hidden="true">›</span></span>
             </button>
             <button className="room-deck" type="button" id="deck-entry" onClick={() => goTo('player', 'player-heading')}>
-              <Turntable track={track} status={status} />
+              <Turntable track={displayedTrack} status={status} />
               <span className="room-label">턴테이블 <span aria-hidden="true">›</span></span>
             </button>
             {track && (
               <a className="room-label room-player-link" href="#official-playback">
-                {embed ? '공식 플레이어' : '현재 곡'}
+                {frame ? '공식 플레이어' : '현재 곡'}
               </a>
             )}
           </section>
         )}
         {screen === 'library' && (
-          <Library user={user} track={track} queueCount={queue.length} onSelect={openFromLibrary} onEnqueue={enqueue} />
+          <Library user={user} track={displayedTrack} queueCount={queue.length} onSelect={openFromLibrary} onEnqueue={enqueue} />
         )}
         {screen === 'player' && (
           <Player
-            track={track}
-            status={status}
+            playback={playback}
+            displayedTrack={displayedTrack}
             queue={queue}
             onSelect={selectTrack}
             onMove={(index, direction) => setQueue(items => moveQueueItem(items, index, direction))}
             onRemove={item => setQueue(items => items.filter(entry => trackKey(entry) !== trackKey(item)))}
             onPlay={openPlayback}
+            onPause={engine.pause}
             onStop={stopPlayback}
+            onSeek={engine.seek}
+            onVolume={engine.volume}
             onOpenShelf={() => goTo('library', 'library-heading')}
           />
         )}
         {track && (
           <section id="official-playback" className="official-playback" aria-labelledby="official-title" tabIndex={-1}>
             <h2 id="official-title">{platformNames[track.platform]} 플레이어</h2>
-            {embed ? (
-              <iframe
-                key={trackKey(track)}
-                id="official-player"
-                src={embed.src}
-                title={`${platformNames[track.platform]} 플레이어`}
-                height={embed.height}
-                allow="autoplay"
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
+            {screen !== 'player' && (
+              <p className="playback-status" role="status">{playbackLabels[status]} {playback.notice}</p>
+            )}
+            {frame ? (
+              <OfficialPlayer frame={frame} onEvent={engine.receive} />
             ) : (
-              <button type="button" className="button-primary" onClick={openPlayback}>플레이어 다시 열기</button>
+              <button type="button" className="button-primary" onClick={openPlayback}>다시 재생</button>
+            )}
+            {(status === 'error' || status === 'manual') && (
+              <a className="media-link-discover" href={track.sourceUrl} target="_blank" rel="noopener">
+                {platformNames[track.platform]}에서 링크 열기
+              </a>
             )}
           </section>
         )}

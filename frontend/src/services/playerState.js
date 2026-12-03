@@ -2,11 +2,16 @@ export const platformNames = { youtube: 'YouTube', soundcloud: 'SoundCloud' }
 
 export const playbackLabels = {
   idle: '음반을 골라 주세요',
-  ready: '공식 플레이어에서 재생할 수 있어요',
+  loading: '공식 플레이어를 연결하는 중',
+  ready: '재생할 준비가 됐어요',
+  waiting: '아래 공식 플레이어가 화면에 보이면 재생해요',
   playing: '재생 중',
   paused: '일시정지',
   buffering: '음원을 불러오는 중',
+  blocked: '재생이 시작되지 않았어요. 공식 플레이어에서 재생 버튼을 눌러 주세요.',
+  manual: '조작부를 연결하지 못했어요. 공식 플레이어에서 직접 재생해 주세요.',
   stopped: '정지됨',
+  ended: '대기열 재생 완료',
   error: '음원을 불러오지 못했어요',
 }
 
