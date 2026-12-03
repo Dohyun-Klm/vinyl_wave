@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Header from './components/Header'
 import Entrance from './components/Entrance'
-import Turntable from './components/Turntable'
+import ListeningRoom from './components/ListeningRoom'
 import Library from './components/Library'
 import Player from './components/Player'
 import OfficialPlayer from './components/OfficialPlayer'
@@ -12,6 +12,7 @@ import './styles/vinyl-player.css'
 export default function App() {
   const [screen, setScreen] = useState('entrance')
   const [arriving, setArriving] = useState(false)
+  const [motionPaused, setMotionPaused] = useState(false)
   const [user, setUser] = useState(null)
   const [queue, setQueue] = useState([])
   const [playback, setPlayback] = useState(initialPlayback)
@@ -123,21 +124,16 @@ export default function App() {
       />
       <main className="cafe-main">
         {screen === 'room' && (
-          <section className="listening-room" data-arriving={arriving} aria-labelledby="room-heading">
-            <h1 className="visually-hidden" id="room-heading" tabIndex={-1}>감상석</h1>
-            <button className="room-shelf" type="button" id="shelf-entry" onClick={() => goTo('library', 'library-heading')}>
-              <span className="room-label">음반 선반 <span aria-hidden="true">›</span></span>
-            </button>
-            <button className="room-deck" type="button" id="deck-entry" onClick={() => goTo('player', 'player-heading')}>
-              <Turntable track={displayedTrack} status={status} />
-              <span className="room-label">턴테이블 <span aria-hidden="true">›</span></span>
-            </button>
-            {track && (
-              <a className="room-label room-player-link" href="#official-playback">
-                {frame ? '공식 플레이어' : '현재 곡'}
-              </a>
-            )}
-          </section>
+          <ListeningRoom
+            arriving={arriving}
+            track={displayedTrack}
+            status={status}
+            hasPlayer={Boolean(frame)}
+            motionPaused={motionPaused}
+            onToggleMotion={() => setMotionPaused(paused => !paused)}
+            onOpenShelf={() => goTo('library', 'library-heading')}
+            onOpenDeck={() => goTo('player', 'player-heading')}
+          />
         )}
         {screen === 'library' && (
           <Library user={user} track={displayedTrack} queueCount={queue.length} onSelect={openFromLibrary} onEnqueue={enqueue} />
