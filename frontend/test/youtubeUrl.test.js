@@ -9,10 +9,9 @@ test('supported YouTube video links produce the official embed URL', () => {
     'https://music.youtube.com/watch?v=M7lc1UVf-VE',
     'https://www.youtube.com/shorts/M7lc1UVf-VE',
   ]) {
-    assert.deepEqual(getYouTubeEmbedUrl(input), {
-      src: 'https://www.youtube.com/embed/M7lc1UVf-VE',
-      height: 225,
-    });
+    const { src, height } = getYouTubeEmbedUrl(input, 'http://127.0.0.1:4186');
+    assert.equal(height, 270);
+    assert.equal(src, 'https://www.youtube.com/embed/M7lc1UVf-VE?enablejsapi=1&playsinline=1&origin=http%3A%2F%2F127.0.0.1%3A4186');
   }
 });
 

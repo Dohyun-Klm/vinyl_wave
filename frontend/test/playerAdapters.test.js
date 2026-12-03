@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { connectSoundCloud } from '../src/services/playerAdapters.js'
+
+const events = Object.fromEntries(['READY', 'PLAY', 'PAUSE', 'PLAY_PROGRESS', 'SEEK', 'FINISH', 'ERROR'].map(name => [name, name]))
+
+test('SoundCloud playlists advance the app only after their confirmed last sound', () => {
+  const listeners = new Map()
+  const signals = []
+  let index = 0
+  const widget = {
+    bind: (name, callback) => listeners.set(name, callback),
+    unbind: name => listeners.delete(name),
+    getCurrentSoundIndex: callback => callback(index),
+    getCurrentSound: callback => callback({ title: `Track ${index + 1}` }),
+    getSounds: callback => callback([{}, {}]),
+    getDuration: callback => callback(10000),
+    getVolume: callback => callback(80),
+  }
+  const disconnect = connectSoundCloud(widget, events, true, (...signal) => signals.push(signal))
+  listeners.get('READY')()
+  listeners.get('PLAY')()
+  listeners.get('FINISH')()
+  assert.equal(signals.at(-1)[0], 'buffering')
+  assert.ok(!signals.some(([event]) => event === 'ended'))
+
+  index = 1
+  listeners.get('PLAY')()
+  listeners.get('FINISH')()
+  assert.equal(signals.at(-1)[0], 'ended')
+  disconnect()
+  assert.equal(listeners.size, 0)
+})
