@@ -1,105 +1,16 @@
-.control-panel {
-  width: 100%;
-  max-width: 400px;
-  padding: 24px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.playback-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 16px;
-  border-radius: 6px;
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--bg);
-  font: inherit;
-}
-
-.play-indicator {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.platform-selector {
+/* Hallmark · C안 오크 레코드숍 · 링크 추가 */
+/* 검토: 서비스 선택, 주소 입력, 오류 메시지를 가까이 배치한다. */
+.control-panel, .platform-selector, .media-link {
   display: grid;
-  gap: 8px;
-  justify-items: center;
-}
-
-.selector-title {
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--text-h);
-  margin: 0;
-}
-
-.platform-group {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.platform-btn {
-  padding: 8px 16px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  font-size: 14px;
-}
-
-.platform-btn[aria-pressed="true"] {
-  color: var(--bg);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.platform-btn[aria-pressed="false"]:hover {
-  background: var(--accent-bg);
-}
-
-.link-form {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.link-input {
-  flex: 1;
+  gap: .65rem;
   min-width: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: inherit;
-  font: inherit;
 }
 
-.media-link {
-  display: grid;
-  gap: 8px;
-  font-size: 14px;
-}
-
-.media-link p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.media-link-discover {
-  justify-self: start;
-  color: var(--accent);
-  text-underline-offset: 0.15em;
-}
-
-.media-embed {
-  display: block;
-  min-width: 0;
-  border: 0;
-}
+.platform-selector { justify-items: start; }
+.selector-title { font-size: 1.12rem; }
+.media-link { font-size: .92rem; }
+.media-link p { overflow-wrap: anywhere; }
+.media-link-discover { justify-self: start; color: var(--accent); text-underline-offset: .16em; }
+.media-link :focus-visible, .platform-group :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.media-link-discover:active { color: var(--text-h); }
+.control-panel button:disabled { cursor: default; }

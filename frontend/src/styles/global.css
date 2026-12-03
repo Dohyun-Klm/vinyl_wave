@@ -1,3 +1,5 @@
+/* Hallmark · C안 오크 레코드숍 · 디자인 토큰 */
+/* 검토: 종이에 짙은 잉크를 쓰고 선택과 포커스에 올리브를 사용한다. */
 :root {
   --bg: #f6f0e4;
   --text: #4b4235;
@@ -6,6 +8,24 @@
   --accent: #424e2c;
   --accent-bg: #e5e7d7;
   --accent-bg-alt: #d5dbc3;
+  --white-paper: #fff9ed;
+  --label-paper: #e8d4a4;
+  --label-rule: #998455;
+  --wood: #654631;
+  --wood-dark: #352619;
+  --steel-light: #eee8db;
+  --steel: #b5ada1;
+  --steel-dark: #5a554d;
+  --steel-grain: #fff2;
+  --record-ink: #10100f;
+  --record-sheen: #343331;
+  --record-groove: #fff1;
+  --shade: #24170e66;
+  --depth: #21150db8;
+  --error: #8a3527;
+  --muted: #645b4c;
+  --disabled: #e2dacb;
+  --ease-out: cubic-bezier(.2, .7, .2, 1);
   --sans: "Segoe UI", "Malgun Gothic", sans-serif;
   --serif: Georgia, "Batang", serif;
   font-family: var(--sans);
@@ -24,12 +44,16 @@ html, body {
   overflow-x: clip;
 }
 
-button, input {
+button, input, summary {
   font: inherit;
 }
 
 button:enabled {
   cursor: pointer;
+}
+
+button:enabled:active {
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 ::selection {
@@ -41,6 +65,11 @@ button:enabled {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+input {
+  accent-color: var(--accent);
+  caret-color: var(--accent);
 }
 
 /* Scrollbar styling */

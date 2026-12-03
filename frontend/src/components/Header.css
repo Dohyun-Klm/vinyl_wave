@@ -1,24 +1,44 @@
-/* Header - 상단 로고 영역 */
-.header {
-  width: 100%;
-  padding: 24px 0;
+/* Hallmark · C안 오크 레코드숍 · 상단 탐색 */
+/* 검토: 감상석과 입구 진입점을 같은 줄에서 유지한다. */
+.cafe-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem .8rem;
+  min-height: 4rem;
+  padding: .5rem clamp(.8rem, 3vw, 2rem);
   border-bottom: 1px solid var(--border);
-  text-align: center;
+  background: var(--bg);
 }
-
-.header h1 {
-  font-family: var(--serif);
-  font-size: 28px;
-  font-weight: 400;
-  letter-spacing: -0.56px;
+.cafe-wordmark {
   color: var(--text-h);
-  margin: 0 0 8px 0;
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  margin-right: auto;
 }
-
-.subtitle {
-  font-size: 14px;
-  font-weight: 300;
-  color: var(--text);
-  margin: 0;
-  opacity: 0.7;
+.cafe-back, .cafe-exit, .profile-menu { font-size: .9rem; }
+.profile-menu { position: relative; }
+.profile-menu summary {
+  min-height: 44px;
+  padding: .62rem .65rem;
+  cursor: pointer;
+  color: var(--text-h);
+  overflow-wrap: anywhere;
 }
+.profile-menu > div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + .3rem);
+  display: grid;
+  gap: .4rem;
+  width: max-content;
+  max-width: 12rem;
+  padding: .4rem;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  box-shadow: 0 5px 16px var(--shade);
+}
+.profile-menu p { margin: 0; }

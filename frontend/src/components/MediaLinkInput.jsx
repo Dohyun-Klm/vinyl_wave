@@ -1,33 +1,44 @@
 import { useState } from 'react';
-import { getSoundCloudEmbedUrl } from '../services/soundCloudUrl';
-import { getYouTubeEmbedUrl } from '../services/youtubeUrl';
+import { getMediaSource } from '../../../shared/mediaUrls.js';
 
 const linkTypes = {
   YouTube: {
-    getEmbed: getYouTubeEmbedUrl,
+    id: 'youtube',
     hint: 'YouTube 영상 링크를 붙여 넣어 재생하세요.',
     placeholder: 'https://www.youtube.com/watch?v=…',
     error: 'YouTube 영상 페이지의 HTTPS 주소를 입력해 주세요.',
   },
   SoundCloud: {
-    getEmbed: getSoundCloudEmbedUrl,
+    id: 'soundcloud',
     hint: 'SoundCloud는 트랙 또는 플레이리스트 URL을 입력하여 재생할 수 있습니다.',
     placeholder: 'https://soundcloud.com/…',
     error: '트랙이나 플레이리스트 페이지의 https://soundcloud.com/ 주소를 입력해 주세요.',
   },
 };
 
-export default function MediaLinkInput({ platform }) {
+export default function MediaLinkInput({ platform, onSelect, onEnqueue }) {
   const [input, setInput] = useState('');
-  const [embed, setEmbed] = useState(null);
   const [invalid, setInvalid] = useState(false);
+  const [added, setAdded] = useState(false);
   const link = linkTypes[platform];
 
   function handleSubmit(event) {
     event.preventDefault();
-    const nextEmbed = link.getEmbed(input);
-    setInvalid(!nextEmbed);
-    if (nextEmbed) setEmbed(nextEmbed);
+    const source = getMediaSource(input);
+    const matchesPlatform = source?.platform === link.id;
+    setAdded(false);
+    setInvalid(!matchesPlatform);
+    if (!matchesPlatform) return;
+
+    const slug = source.sourceUrl.split('/').at(-1).replaceAll('-', ' ');
+    const title = source.platform === 'soundcloud' ? slug : `YouTube 영상 (${source.externalId})`;
+    const track = { ...source, title, linkOnly: true };
+    if (event.nativeEvent.submitter?.value === 'enqueue') {
+      onEnqueue(track);
+      setAdded(true);
+    } else {
+      onSelect(track);
+    }
   }
 
   return (
@@ -46,31 +57,24 @@ export default function MediaLinkInput({ platform }) {
           onChange={(event) => {
             setInput(event.target.value);
             setInvalid(false);
+            setAdded(false);
           }}
         />
-        <button className="playback-btn" type="submit">열기</button>
+        <div className="link-actions">
+          <button className="button-primary" type="submit">열기</button>
+          <button className="button-secondary" type="submit" value="enqueue">대기열에 추가</button>
+        </div>
       </form>
       {invalid && (
         <p id="media-link-error" role="alert">
           {link.error}
         </p>
       )}
+      {added && <p role="status">대기열에서 곡을 확인할 수 있어요.</p>}
       {platform === 'YouTube' && (
         <a className="media-link-discover" href="https://www.youtube.com/" target="_blank" rel="noopener">
           YouTube에서 찾기
         </a>
-      )}
-      {embed && (
-        <iframe
-          className="media-embed"
-          src={embed.src}
-          title={`${platform} 플레이어`}
-          width="100%"
-          height={embed.height}
-          allow="autoplay"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
       )}
     </section>
   );
