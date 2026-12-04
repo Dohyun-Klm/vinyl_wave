@@ -12,7 +12,6 @@ import './styles/vinyl-player.css'
 export default function App() {
   const [screen, setScreen] = useState('entrance')
   const [arriving, setArriving] = useState(false)
-  const [motionPaused, setMotionPaused] = useState(false)
   const [user, setUser] = useState(null)
   const [queue, setQueue] = useState([])
   const [playback, setPlayback] = useState(initialPlayback)
@@ -128,9 +127,8 @@ export default function App() {
             arriving={arriving}
             track={displayedTrack}
             status={status}
+            position={playback.position}
             hasPlayer={Boolean(frame)}
-            motionPaused={motionPaused}
-            onToggleMotion={() => setMotionPaused(paused => !paused)}
             onOpenShelf={() => goTo('library', 'library-heading')}
             onOpenDeck={() => goTo('player', 'player-heading')}
           />

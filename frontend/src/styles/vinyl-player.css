@@ -101,7 +101,6 @@ input::placeholder { color: var(--muted); opacity: 1; }
 }
 
 .listening-room {
-  --ambient-play-state: paused;
   position: relative;
   display: grid;
   isolation: isolate;
@@ -110,78 +109,12 @@ input::placeholder { color: var(--muted); opacity: 1; }
   background: var(--wood);
 }
 
-.listening-room[data-in-view='true'][data-motion-paused='false'] {
-  --ambient-play-state: running;
-}
-
 .room-ambience {
   position: absolute;
   z-index: -1;
   inset: 0;
   pointer-events: none;
-  container-type: size;
-}
-
-.room-photo {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: max(100cqw, calc(100cqh * 16 / 9));
-  aspect-ratio: 16 / 9;
-  translate: -50% -50%;
-  background: var(--wood) url('/scenes/oak-room.webp') center / cover;
-}
-
-.room-sunlight {
-  position: absolute;
-  left: -5%;
-  top: 70%;
-  width: 60%;
-  height: 32%;
-  background: radial-gradient(ellipse at 43% 44%, var(--window-glow), transparent 69%);
-  mask-image: linear-gradient(116deg, transparent 4%, var(--white-paper) 21% 28%, transparent 36% 42%, var(--white-paper) 50% 61%, transparent 76%);
-  mix-blend-mode: screen;
-  animation: window-light 9s ease-in-out infinite alternate;
-  animation-play-state: var(--ambient-play-state);
-}
-
-.room-steam {
-  position: absolute;
-  left: 94%;
-  bottom: 29.6%;
-  width: 4.1%;
-  aspect-ratio: .58;
-  translate: -50% 0;
-}
-
-.room-steam::before, .room-steam::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: url('/scenes/coffee-steam.webp') center bottom / contain no-repeat;
-  animation: coffee-steam 4.8s ease-out infinite;
-  animation-play-state: var(--ambient-play-state);
-}
-
-.room-steam::after {
-  scale: -.8 .8;
-  transform-origin: bottom center;
-  animation-delay: -2.4s;
-}
-
-@container (max-aspect-ratio: 3 / 2) {
-  .room-steam { display: none; }
-}
-
-@keyframes window-light {
-  from { transform: translateX(-3%) scale(.97); opacity: .18; }
-  to { transform: translateX(5%) scale(1.04); opacity: .72; }
-}
-
-@keyframes coffee-steam {
-  0% { transform: translateY(12%) scale(.64); opacity: 0; }
-  25% { opacity: .72; }
-  100% { transform: translate(13%, -24%) scale(1.1); opacity: 0; }
+  background: var(--wood) url('/scenes/oak-listening-room.webp') center bottom / cover;
 }
 
 .listening-room[data-arriving='true'] .room-ambience {
@@ -233,18 +166,12 @@ input::placeholder { color: var(--muted); opacity: 1; }
 }
 
 .room-deck {
-  width: clamp(14rem, 43%, 42rem);
-  bottom: 6%;
-  left: 54%;
+  width: clamp(15rem, 58%, 55rem);
+  bottom: 2%;
+  left: 52%;
   translate: -50% 0;
   justify-items: end;
   align-items: end;
-}
-
-.room-deck .turntable {
-  pointer-events: none;
-  transform: perspective(46rem) rotateX(49deg);
-  transform-origin: 50% 100%;
 }
 
 .room-label {
@@ -264,7 +191,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
   text-decoration: none;
 }
 
-.room-deck .room-label { position: absolute; bottom: .65rem; right: 1rem; }
+.room-deck .room-label { position: absolute; bottom: 1rem; right: 1rem; }
 .room-entry-label::after {
   content: '';
   width: .42rem;
@@ -273,24 +200,9 @@ input::placeholder { color: var(--muted); opacity: 1; }
   border-right: 1.5px solid currentColor;
   transform: rotate(45deg);
 }
-.room-motion-toggle {
-  position: absolute;
-  top: 1rem;
-  left: clamp(.85rem, 3%, 2.5rem);
-  padding-inline: .8rem;
-  font-size: .79rem;
-  font-weight: 500;
-}
-.room-motion-toggle[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--white-paper);
-}
-.room-shelf:hover .room-label, .room-deck:hover .room-label, .room-player-link:hover,
-.room-motion-toggle[aria-pressed='false']:hover { background: var(--accent-bg); }
+.room-shelf:hover .room-label, .room-deck:hover .room-label, .room-player-link:hover { background: var(--accent-bg); }
 .room-shelf:focus-visible, .room-deck:focus-visible { outline: none; }
-.room-shelf:focus-visible .room-label, .room-deck:focus-visible .room-label, .room-player-link:focus-visible,
-.room-motion-toggle:focus-visible {
+.room-shelf:focus-visible .room-label, .room-deck:focus-visible .room-label, .room-player-link:focus-visible {
   outline: 2px solid var(--white-paper);
   outline-offset: 3px;
   border-color: var(--accent);
@@ -298,17 +210,6 @@ input::placeholder { color: var(--muted); opacity: 1; }
   color: var(--white-paper);
 }
 .room-player-link { position: absolute; left: max(1rem, 4%); bottom: 5%; }
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .listening-room[data-motion-paused='false'] .room-photo {
-    transform: translate(var(--room-look-x, 0px), var(--room-look-y, 0px)) scale(1.035);
-    transition: transform 520ms var(--ease-out);
-  }
-  .listening-room[data-motion-paused='false'] .room-deck .turntable {
-    translate: calc(var(--room-look-x, 0px) * -.35) calc(var(--room-look-y, 0px) * -.45);
-    transition: translate 420ms var(--ease-out);
-  }
-}
 
 .library, .player-layout {
   width: min(100%, 91rem);
@@ -374,21 +275,19 @@ input::placeholder { color: var(--muted); opacity: 1; }
   gap: clamp(1rem, 3vw, 2.75rem);
   align-items: start;
   padding: clamp(1rem, 2.5vw, 2.75rem);
-  background: linear-gradient(90deg, var(--shade), transparent 52%), var(--wood) url('/scenes/oak-room.webp') center bottom / cover;
+  background: linear-gradient(90deg, var(--shade), transparent 52%), var(--wood) url('/scenes/oak-listening-room.webp') center bottom / cover;
 }
 .player-station { grid-area: deck; min-width: 0; }
 .player-station h1, .player-controls { background: var(--bg); }
 .player-station h1 { padding: .7rem 1rem; border-radius: 4px 4px 0 0; }
 
 .player-deck {
-  padding: .45rem .6rem 1.15rem;
-  background: var(--wood-dark) url('/scenes/oak-room.webp') center bottom / auto 420%;
-  animation: approach-deck 420ms var(--ease-out) both;
+  padding-inline: .55rem;
+  background: var(--wood-dark) url('/scenes/oak-counter.webp') center / cover;
 }
-.player-deck .turntable { max-width: clamp(27rem, calc(100svh - 20rem), 37rem); margin-inline: auto; }
-@keyframes approach-deck {
-  from { transform: scale(.96); }
-  to { transform: none; }
+.player-deck .turntable {
+  max-width: clamp(32rem, calc(120svh - 18rem), 42rem);
+  margin-inline: auto;
 }
 
 .player-controls { display: grid; gap: .62rem; padding: clamp(.85rem, 2.4vw, 1.6rem); }
@@ -464,13 +363,12 @@ input::placeholder { color: var(--muted); opacity: 1; }
 @media (max-width: 68rem) {
   .link-form { flex-wrap: wrap; }
   .link-form input { flex-basis: 100%; }
-  .room-deck { bottom: 9%; }
 }
 
 @media (max-width: 46rem) {
   .listening-room { min-height: clamp(30rem, calc(100svh - 4rem), 44rem); }
   .room-shelf { left: 14%; top: 10%; right: 4%; padding: .45rem; }
-  .room-deck { width: min(80%, 31rem); bottom: 15%; left: 51%; }
+  .room-deck { width: min(96%, 34rem); bottom: 8%; left: 51%; }
   .room-deck .room-label { right: .6rem; bottom: .35rem; }
   .library { display: flex; flex-direction: column-reverse; }
   .library-feature { border-right: 0; border-top: 1px solid var(--border); }
@@ -479,7 +377,6 @@ input::placeholder { color: var(--muted); opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .listening-room[data-arriving='true'] .room-ambience, .player-deck { animation: none; }
-  .room-sunlight, .room-steam, .room-motion-toggle { display: none; }
+  .listening-room[data-arriving='true'] .room-ambience { animation: none; }
   .listening-room[data-arriving='true']::after { content: none; }
 }

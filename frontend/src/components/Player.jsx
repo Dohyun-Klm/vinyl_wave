@@ -92,7 +92,7 @@ export default function Player({
     <section className="player-layout" aria-labelledby="player-heading">
       <div className="player-station">
         <h1 id="player-heading" tabIndex={-1}>턴테이블</h1>
-        <div className="player-deck"><Turntable track={displayedTrack} status={status} /></div>
+        <div className="player-deck"><Turntable track={displayedTrack} status={status} position={position} /></div>
         <div className="player-controls">
           <div className="now-playing">
             <Cover className="cover-small" src={displayedTrack?.artworkUrl} alt={displayedTrack?.album || ''} />

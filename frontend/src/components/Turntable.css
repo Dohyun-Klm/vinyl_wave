@@ -1,142 +1,37 @@
-/* Hallmark · C안 오크 레코드숍 · 서명: 은색 본체 위 검은 LP */
-/* 검토: 라벨과 스핀들의 중심 및 톤암 받침점은 실제 레이어의 위치를 공유한다. */
+/* Hallmark · C안 오크 레코드숍 · 서명: 상판에 놓인 은색 턴테이블 */
 .turntable {
-  --record-axis: 43%;
-  --arm-x: 86%;
-  --arm-y: 20%;
-  --deck-face: linear-gradient(120deg, var(--steel-light), var(--steel), var(--steel-dark));
-  display: block;
   position: relative;
-  isolation: isolate;
-  width: 100%;
-  aspect-ratio: 1.38;
-  border: 1px solid var(--steel-dark);
-  border-radius: 2.2%;
-  background: repeating-linear-gradient(0deg, transparent 0 2px, var(--steel-grain) 2px 3px), var(--deck-face);
-  box-shadow: inset 0 2px 4px var(--steel-light), 0 7px 0 var(--steel-dark), 0 10px 0 var(--record-ink), 0 17px 21px var(--depth);
-}
-
-.platter, .lp-record {
-  position: absolute;
-  aspect-ratio: 1;
-  border-radius: 50%;
-}
-
-.platter {
-  width: 67%;
-  top: 49%;
-  left: var(--record-axis);
-  translate: -50% -50%;
-  background: var(--deck-face);
-  box-shadow: 0 0 0 1px var(--steel-dark), 0 4px 6px var(--shade);
-  isolation: isolate;
-}
-
-.platter::before {
-  content: '';
-  position: absolute;
-  inset: 1%;
-  border-radius: inherit;
-  background: url('/assets/turntable/turntable-base.svg') center / cover;
-  filter: grayscale(1);
-}
-
-.lp-record {
-  inset: 3%;
-  background: repeating-radial-gradient(circle, transparent 0 2px, var(--record-groove) 3px 4px),
-    conic-gradient(var(--record-ink) 0deg, var(--record-sheen) 56deg, var(--record-ink) 97deg, var(--record-ink) 194deg, var(--record-sheen) 220deg, var(--record-ink) 256deg),
-    url('/assets/record/lp-record.svg') center / cover;
-  background-blend-mode: normal, screen, normal;
-  animation: record-spin 1.8s linear infinite paused;
-}
-
-.record-label, .center-pin {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-}
-
-.record-label {
   display: block;
-  width: 32%;
-  overflow: clip;
-  background: radial-gradient(circle, var(--label-paper) 0 48%, var(--label-rule) 49% 51%, var(--label-paper) 52% 73%);
-  border: 1px solid var(--label-rule);
+  width: 100%;
+  aspect-ratio: 1.8;
+  pointer-events: none;
 }
 
-.record-label img, .cover-small img, .library-cover img {
+.turntable[data-view='room'] { aspect-ratio: 2.18; }
+
+.turntable canvas, .turntable-fallback {
+  position: absolute;
+  display: block;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+
+.turntable canvas { visibility: hidden; }
+.turntable[data-renderer='webgl'] canvas { visibility: visible; }
+.turntable[data-renderer='webgl'] .turntable-fallback { visibility: hidden; }
+
+.turntable-fallback {
+  object-fit: contain;
+  padding: 4% 5%;
+  filter: drop-shadow(0 .38rem .48rem var(--depth));
+}
+
+.cover-small img, .library-cover img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.record-label img[hidden], .cover-small img[hidden], .library-cover img[hidden] {
-  display: none;
-}
-
-.center-pin {
-  width: 3%;
-  background: var(--deck-face);
-  box-shadow: 0 1px 3px var(--shade);
-}
-
-.tonearm-pivot, .deck-switch, .deck-speed {
-  position: absolute;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--deck-face);
-  box-shadow: inset 0 0 0 1px var(--steel-light), 0 2px 5px var(--shade);
-}
-
-.tonearm-pivot {
-  width: 11.5%;
-  top: var(--arm-y);
-  left: var(--arm-x);
-  translate: -50% -50%;
-  background: radial-gradient(circle, var(--steel-light) 20%, var(--steel) 33%, var(--record-ink) 36%, var(--record-sheen) 63%, var(--record-ink) 65%);
-}
-
-.tonearm {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 460%;
-  height: 15%;
-  translate: 0 -50%;
-  rotate: 87deg;
-  transform-origin: left center;
-  border-radius: 1rem;
-  background: linear-gradient(var(--steel-dark), var(--steel-light) 36%, var(--steel) 77%, var(--steel-dark));
-  box-shadow: 0 3px 5px var(--shade);
-  transition: rotate 450ms ease-out;
-}
-
-.cartridge {
-  position: absolute;
-  width: 23%;
-  height: 215%;
-  top: -57%;
-  right: -3%;
-  border-radius: 20%;
-  background: url('/assets/tonearm/tonearm.svg') center top / 100% 450% no-repeat, var(--record-ink);
-  box-shadow: 0 2px 3px var(--shade);
-}
-
-.deck-switch { width: 7%; left: 6%; bottom: 8%; }
-.deck-speed { width: 4%; right: 9%; bottom: 9%; }
-
-.turntable[data-status='playing'] .lp-record { animation-play-state: running; }
-.turntable:is([data-status='playing'], [data-status='paused'], [data-status='buffering']) .tonearm { rotate: 133deg; }
-
-@keyframes record-spin {
-  to { transform: rotate(1turn); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .turntable .lp-record { animation: none; }
-  .turntable .tonearm { transition: none; }
-}
+.cover-small img[hidden], .library-cover img[hidden] { display: none; }

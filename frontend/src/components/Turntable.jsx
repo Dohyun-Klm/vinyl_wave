@@ -1,22 +1,34 @@
-import Cover from './Cover'
+import { useEffect, useRef } from 'react'
 import './Turntable.css'
 
-export default function Turntable({ track, status = 'idle' }) {
+export default function Turntable({ track, status = 'idle', position = 0, view = 'detail' }) {
+  const host = useRef(null)
+  const activeScene = useRef(null)
+  const playback = useRef(null)
+  const artworkUrl = track?.artworkUrl
+
+  useEffect(() => {
+    playback.current = { status, artworkUrl, position }
+    activeScene.current?.update(playback.current)
+  }, [status, artworkUrl, position])
+
+  useEffect(() => {
+    let mounted = true
+    import('../services/turntableScene.js').then(({ mountTurntable }) => {
+      if (!mounted || !host.current) return
+      activeScene.current = mountTurntable(host.current, view)
+      activeScene.current.update(playback.current)
+    }).catch(() => {})
+    return () => {
+      mounted = false
+      activeScene.current?.dispose()
+      activeScene.current = null
+    }
+  }, [view])
+
   return (
-    <span className="turntable" data-skin="oak" data-status={status} aria-hidden="true">
-      <span className="platter">
-        <span className="lp-record">
-          <Cover className="record-label" src={track?.artworkUrl} />
-        </span>
-        <span className="center-pin" />
-      </span>
-      <span className="tonearm-pivot">
-        <span className="tonearm">
-          <span className="cartridge" />
-        </span>
-      </span>
-      <span className="deck-switch" />
-      <span className="deck-speed" />
+    <span className="turntable" data-view={view} data-status={status} aria-hidden="true" ref={host}>
+      <img className="turntable-fallback" src="/scenes/oak-turntable-fallback.webp" alt="" draggable="false" />
     </span>
   )
 }
