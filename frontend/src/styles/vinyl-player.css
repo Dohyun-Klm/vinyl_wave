@@ -330,7 +330,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .library-cover {
   display: block;
   aspect-ratio: 1.05;
-  background: var(--wood) url('/scenes/oak-library.webp') center 57% / cover;
+  background: var(--wood) url('/scenes/oak-library-jazz.webp') center 57% / cover;
 }
 .library-cover img { object-fit: contain; background: var(--wood-dark); }
 .library-feature figcaption { display: grid; gap: .15rem; padding: 1.15rem clamp(1rem, 3.5vw, 3.5rem); overflow-wrap: anywhere; }
