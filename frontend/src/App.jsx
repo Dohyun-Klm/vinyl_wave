@@ -5,6 +5,7 @@ import ListeningRoom from './components/ListeningRoom'
 import Library from './components/Library'
 import Player from './components/Player'
 import OfficialPlayer from './components/OfficialPlayer'
+import Admin from './components/Admin'
 import { advanceSession, apiRequest, sessionExpiredEvent } from './services/api'
 import { createPlayback, initialPlayback } from './services/playback'
 import { addToQueue, moveQueueItem, platformNames, playbackLabels, trackKey } from './services/playerState'
@@ -12,10 +13,11 @@ import './styles/vinyl-player.css'
 import './components/Collection.css'
 
 export default function App() {
-  const [screen, setScreen] = useState('entrance')
+  const [screen, setScreen] = useState(() => window.location.pathname === '/admin' ? 'admin' : 'entrance')
   const [arriving, setArriving] = useState(false)
   const [motionPaused, setMotionPaused] = useState(false)
   const [user, setUser] = useState(null)
+  const [sessionReady, setSessionReady] = useState(false)
   const [notice, setNotice] = useState('')
   const [saveDraft, setSaveDraft] = useState(null)
   const [queue, setQueue] = useState([])
@@ -46,6 +48,7 @@ export default function App() {
         setScreen(current => current === 'entrance' ? 'room' : current)
       })
       .catch(() => {})
+      .finally(() => { if (!controller.signal.aborted) setSessionReady(true) })
     return () => controller.abort()
   }, [])
 
@@ -59,11 +62,23 @@ export default function App() {
       setArriving(false)
       setNotice('로그인 세션이 만료됐어요. 다시 로그인해 주세요.')
       focusTarget.current = 'entrance-title'
-      setScreen('entrance')
+      setScreen(window.location.pathname === '/admin' ? 'admin' : 'entrance')
     }
     window.addEventListener(sessionExpiredEvent, expireSession)
     return () => window.removeEventListener(sessionExpiredEvent, expireSession)
   }, [engine])
+
+  useEffect(() => {
+    function restoreRoute() {
+      const isAdmin = window.location.pathname === '/admin'
+      if (isAdmin === (screen === 'admin')) return
+      setArriving(false)
+      focusTarget.current = isAdmin ? 'admin-heading' : user ? 'room-heading' : 'entrance-title'
+      setScreen(isAdmin ? 'admin' : user ? 'room' : 'entrance')
+    }
+    window.addEventListener('popstate', restoreRoute)
+    return () => window.removeEventListener('popstate', restoreRoute)
+  }, [screen, user])
 
   useEffect(() => {
     const id = focusTarget.current
@@ -81,6 +96,8 @@ export default function App() {
 
   function goTo(next, id) {
     focusTarget.current = id
+    if (next === 'admin' && window.location.pathname !== '/admin') window.history.pushState(null, '', '/admin')
+    if (next !== 'admin' && window.location.pathname === '/admin') window.history.pushState(null, '', '/')
     setArriving(screen === 'entrance' && next === 'room' && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     setScreen(next)
   }
@@ -88,9 +105,11 @@ export default function App() {
   function enter(account) {
     advanceSession()
     restoreSession.current?.abort()
+    setSessionReady(true)
     setUser(account)
     setNotice('')
-    if (account && saveDraft) goTo('library', 'track-save-title')
+    if (account && screen === 'admin') goTo('admin', 'admin-heading')
+    else if (account && saveDraft) goTo('library', 'track-save-title')
     else goTo('room', 'room-heading')
   }
 
@@ -154,8 +173,11 @@ export default function App() {
     engine.stop()
   }
 
-  if (screen === 'entrance') {
-    return <Entrance onEnter={enter} notice={notice}
+  if (screen === 'admin' && !sessionReady) {
+    return <main className="cafe"><p className="account-status" role="status">로그인 상태를 확인하는 중…</p></main>
+  }
+  if (screen === 'entrance' || (screen === 'admin' && !user)) {
+    return <Entrance onEnter={enter} notice={notice || (screen === 'admin' ? '관리자 계정으로 로그인해 주세요.' : '')}
       onBrowse={() => { setSaveDraft(null); enter(null) }} />
   }
 
@@ -172,6 +194,7 @@ export default function App() {
         arriving={arriving}
         onBack={() => goTo('room', screen === 'library' ? 'shelf-entry' : 'deck-entry')}
         onExit={exit}
+        onOpenAdmin={() => goTo('admin', 'admin-heading')}
       />
       <main className="cafe-main">
         {screen === 'room' && (
@@ -209,6 +232,7 @@ export default function App() {
             onSaveTrack={saveTrack}
           />
         )}
+        {screen === 'admin' && <Admin permitted={user.role === 'admin'} />}
         {track && (
           <section id="official-playback" className="official-playback" aria-labelledby="official-title" tabIndex={-1}>
             <h2 id="official-title">{platformNames[track.platform]} 플레이어</h2>
