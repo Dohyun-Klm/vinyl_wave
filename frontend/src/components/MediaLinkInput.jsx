@@ -16,7 +16,7 @@ const linkTypes = {
   },
 };
 
-export default function MediaLinkInput({ platform, onSelect, onEnqueue }) {
+export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave }) {
   const [input, setInput] = useState('');
   const [invalid, setInvalid] = useState(false);
   const [added, setAdded] = useState(false);
@@ -33,9 +33,12 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue }) {
     const slug = source.sourceUrl.split('/').at(-1).replaceAll('-', ' ');
     const title = source.platform === 'soundcloud' ? slug : `YouTube 영상 (${source.externalId})`;
     const track = { ...source, title, linkOnly: true };
-    if (event.nativeEvent.submitter?.value === 'enqueue') {
+    const action = event.nativeEvent.submitter?.value;
+    if (action === 'enqueue') {
       onEnqueue(track);
       setAdded(true);
+    } else if (action === 'save') {
+      onSave(track);
     } else {
       onSelect(track);
     }
@@ -63,6 +66,7 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue }) {
         <div className="link-actions">
           <button className="button-primary" type="submit">열기</button>
           <button className="button-secondary" type="submit" value="enqueue">대기열에 추가</button>
+          <button className="button-secondary" type="submit" value="save">곡 저장</button>
         </div>
       </form>
       {invalid && (

@@ -1,0 +1,48 @@
+/* Hallmark · C안 오크 레코드숍 · 보관함과 관리자 기록 */
+/* 검토: 종이색 위에서 저장, 재생, 공개 동작을 분리하고 긴 곡명은 줄바꿈한다. */
+.collection-panel {
+  display: grid;
+  gap: .75rem;
+  min-width: 0;
+}
+
+.collection-panel h2 { margin: 0; font-size: 1.25rem; text-wrap: balance; }
+.collection-panel p { margin: 0; overflow-wrap: anywhere; }
+.collection-heading, .collection-actions, .collection-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .7rem;
+}
+.collection-heading { justify-content: space-between; }
+.collection-actions .button-secondary, .collection-actions .button-primary { overflow-wrap: anywhere; }
+.collection-form { align-items: end; }
+.collection-form label { flex: 1 1 13rem; }
+.collection-form label, .collection-select, .save-fields label { display: grid; gap: .25rem; min-width: 0; }
+.collection-actions select, .collection-select select {
+  max-width: 100%;
+  min-height: 44px;
+  padding: .4rem .55rem;
+  background: var(--white-paper);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-h);
+  font: inherit;
+}
+
+.save-panel, .collection-confirm {
+  padding: .9rem 1rem;
+  border: 1px solid var(--border);
+  background: var(--white-paper);
+}
+.save-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45rem .7rem;
+}
+.save-fields label:first-child { grid-column: 1 / -1; }
+.collection-confirm { display: grid; gap: .55rem; }
+.collection-tracks li { flex-wrap: wrap; }
+.collection-tracks .track-pick { flex: 1 1 12rem; }
+.collection-tracks .collection-actions { max-width: 100%; }
+.collection-panel [role='alert'] { color: var(--error); }

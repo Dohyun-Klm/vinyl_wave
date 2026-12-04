@@ -5,19 +5,24 @@ import ListeningRoom from './components/ListeningRoom'
 import Library from './components/Library'
 import Player from './components/Player'
 import OfficialPlayer from './components/OfficialPlayer'
+import { advanceSession, apiRequest, sessionExpiredEvent } from './services/api'
 import { createPlayback, initialPlayback } from './services/playback'
 import { addToQueue, moveQueueItem, platformNames, playbackLabels, trackKey } from './services/playerState'
 import './styles/vinyl-player.css'
+import './components/Collection.css'
 
 export default function App() {
   const [screen, setScreen] = useState('entrance')
   const [arriving, setArriving] = useState(false)
   const [motionPaused, setMotionPaused] = useState(false)
   const [user, setUser] = useState(null)
+  const [notice, setNotice] = useState('')
+  const [saveDraft, setSaveDraft] = useState(null)
   const [queue, setQueue] = useState([])
   const [playback, setPlayback] = useState(initialPlayback)
   const [engine] = useState(() => createPlayback(setPlayback))
   const focusTarget = useRef()
+  const restoreSession = useRef()
   const { track, frame, status, metadata } = playback
   const stopped = status === 'stopped'
   const frameId = frame?.id
@@ -33,18 +38,32 @@ export default function App() {
 
   useEffect(() => {
     const controller = new AbortController()
-    if (screen === 'entrance') {
-      fetch('/api/v1/auth/me', { signal: controller.signal })
-        .then(response => response.ok ? response.json() : null)
-        .then(account => {
-          if (!account || controller.signal.aborted) return
-          setUser(account)
-          setScreen('room')
-        })
-        .catch(() => {})
-    }
+    restoreSession.current = controller
+    apiRequest('/auth/me', { signal: controller.signal })
+      .then(account => {
+        if (controller.signal.aborted) return
+        setUser(account)
+        setScreen(current => current === 'entrance' ? 'room' : current)
+      })
+      .catch(() => {})
     return () => controller.abort()
-  }, [screen])
+  }, [])
+
+  useEffect(() => {
+    function expireSession() {
+      advanceSession()
+      setUser(null)
+      setSaveDraft(null)
+      setQueue([])
+      engine.reset()
+      setArriving(false)
+      setNotice('로그인 세션이 만료됐어요. 다시 로그인해 주세요.')
+      focusTarget.current = 'entrance-title'
+      setScreen('entrance')
+    }
+    window.addEventListener(sessionExpiredEvent, expireSession)
+    return () => window.removeEventListener(sessionExpiredEvent, expireSession)
+  }, [engine])
 
   useEffect(() => {
     const id = focusTarget.current
@@ -58,7 +77,7 @@ export default function App() {
       if (id === 'official-playback') target?.scrollIntoView({ block: 'nearest' })
     }
     focusTarget.current = null
-  }, [screen, stopped, frameId])
+  }, [screen, stopped, frameId, user])
 
   function goTo(next, id) {
     focusTarget.current = id
@@ -67,12 +86,19 @@ export default function App() {
   }
 
   function enter(account) {
+    advanceSession()
+    restoreSession.current?.abort()
     setUser(account)
-    goTo('room', 'room-heading')
+    setNotice('')
+    if (account && saveDraft) goTo('library', 'track-save-title')
+    else goTo('room', 'room-heading')
   }
 
   function exit() {
+    advanceSession()
     setUser(null)
+    setNotice('')
+    setSaveDraft(null)
     engine.reset()
     setQueue([])
     goTo('entrance', 'entrance-title')
@@ -94,6 +120,22 @@ export default function App() {
     goTo('room', 'official-playback')
   }
 
+  function playCollection(tracks) {
+    setQueue(tracks)
+    engine.setQueue(tracks)
+    engine.select(tracks[0])
+    goTo('room', 'official-playback')
+  }
+
+  function saveTrack(item) {
+    setSaveDraft(item)
+    if (user) goTo('library', 'track-save-title')
+    else {
+      setNotice('로그인하면 이 곡을 저장할 수 있어요.')
+      goTo('entrance', 'entrance-title')
+    }
+  }
+
   function openPlayback() {
     if (status === 'playing') return
     if (!frame || status === 'error' || status === 'ended') {
@@ -112,7 +154,10 @@ export default function App() {
     engine.stop()
   }
 
-  if (screen === 'entrance') return <Entrance onEnter={enter} />
+  if (screen === 'entrance') {
+    return <Entrance onEnter={enter} notice={notice}
+      onBrowse={() => { setSaveDraft(null); enter(null) }} />
+  }
 
   return (
     <div className="cafe" data-arriving={arriving}>
@@ -144,7 +189,8 @@ export default function App() {
           />
         )}
         {screen === 'library' && (
-          <Library user={user} track={displayedTrack} queueCount={queue.length} onSelect={openFromLibrary} onEnqueue={enqueue} />
+          <Library user={user} track={displayedTrack} queueCount={queue.length} onSelect={openFromLibrary} onEnqueue={enqueue}
+            saveDraft={saveDraft} onSaveTrack={saveTrack} onCloseSave={() => setSaveDraft(null)} onPlayCollection={playCollection} />
         )}
         {screen === 'player' && (
           <Player
@@ -160,6 +206,7 @@ export default function App() {
             onSeek={engine.seek}
             onVolume={engine.volume}
             onOpenShelf={() => goTo('library', 'library-heading')}
+            onSaveTrack={saveTrack}
           />
         )}
         {track && (

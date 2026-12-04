@@ -74,7 +74,7 @@ function timeLabel(seconds) {
 
 export default function Player({
   playback, displayedTrack, queue, onSelect, onMove, onRemove, onPlay, onPause, onStop,
-  onSeek, onVolume, onOpenShelf,
+  onSeek, onVolume, onOpenShelf, onSaveTrack,
 }) {
   const { track, status, position, duration, volume, ready, seekable, notice } = playback
   const terminal = ['error', 'ended', 'stopped'].includes(status)
@@ -139,7 +139,10 @@ export default function Player({
               />
             </label>
           </div>
-          {playback.frame && <a className="media-link-discover player-hint" href="#official-playback">공식 플레이어 보기</a>}
+          <div className="collection-actions">
+            {displayedTrack && <button id="player-save" type="button" className="button-secondary" onClick={() => onSaveTrack(displayedTrack)}>곡 저장</button>}
+            {playback.frame && <a className="media-link-discover player-hint" href="#official-playback">공식 플레이어 보기</a>}
+          </div>
         </div>
       </div>
       <Queue entries={queue} active={active} onSelect={onSelect} onMove={onMove} onRemove={onRemove} onOpenShelf={onOpenShelf} />
