@@ -27,7 +27,6 @@ export default function App() {
   const restoreSession = useRef()
   const { track, frame, status, metadata } = playback
   const stopped = status === 'stopped'
-  const frameId = frame?.id
   const displayedTrack = track && metadata ? {
     ...track,
     title: ((track.linkOnly || metadata.playlist) && metadata.title) || track.title,
@@ -84,15 +83,10 @@ export default function App() {
     const id = focusTarget.current
     if (!id) return
     const target = document.getElementById(id)
-    if (id === 'player-open') {
-      target?.focus()
-    } else {
-      window.scrollTo(0, 0)
-      target?.focus({ preventScroll: true })
-      if (id === 'official-playback') target?.scrollIntoView({ block: 'nearest' })
-    }
+    if (id !== 'player-open') window.scrollTo(0, 0)
+    target?.focus({ preventScroll: true })
     focusTarget.current = null
-  }, [screen, stopped, frameId, user])
+  }, [screen, stopped, user])
 
   function goTo(next, id) {
     focusTarget.current = id
@@ -136,14 +130,14 @@ export default function App() {
 
   function openFromLibrary(item) {
     selectTrack(item)
-    goTo('room', 'official-playback')
+    goTo('room', 'room-heading')
   }
 
   function playCollection(tracks) {
     setQueue(tracks)
     engine.setQueue(tracks)
     engine.select(tracks[0])
-    goTo('room', 'official-playback')
+    goTo('room', 'room-heading')
   }
 
   function saveTrack(item) {
@@ -153,19 +147,6 @@ export default function App() {
       setNotice('로그인하면 이 곡을 저장할 수 있어요.')
       goTo('entrance', 'entrance-title')
     }
-  }
-
-  function openPlayback() {
-    if (status === 'playing') return
-    if (!frame || status === 'error' || status === 'ended') {
-      focusTarget.current = 'official-playback'
-      engine.play()
-      return
-    }
-    engine.play()
-    const section = document.getElementById('official-playback')
-    section?.scrollIntoView({ block: 'nearest' })
-    if (status === 'manual' || status === 'blocked') section?.querySelector('iframe')?.focus()
   }
 
   function stopPlayback() {
@@ -223,7 +204,7 @@ export default function App() {
             onSelect={selectTrack}
             onMove={(index, direction) => setQueue(items => moveQueueItem(items, index, direction))}
             onRemove={item => setQueue(items => items.filter(entry => trackKey(entry) !== trackKey(item)))}
-            onPlay={openPlayback}
+            onPlay={engine.play}
             onPause={engine.pause}
             onStop={stopPlayback}
             onSeek={engine.seek}
@@ -242,7 +223,10 @@ export default function App() {
             {frame ? (
               <OfficialPlayer frame={frame} onEvent={engine.receive} />
             ) : (
-              <button type="button" className="button-primary" onClick={openPlayback}>다시 재생</button>
+              <button type="button" className="button-primary" onClick={event => {
+                event.currentTarget.closest('section').focus({ preventScroll: true })
+                engine.play()
+              }}>다시 재생</button>
             )}
             {(status === 'error' || status === 'manual') && (
               <a className="media-link-discover" href={track.sourceUrl} target="_blank" rel="noopener">

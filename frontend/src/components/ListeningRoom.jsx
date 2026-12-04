@@ -37,7 +37,7 @@ export default function ListeningRoom({
       </button>
       {track && (
         <a className="room-label room-player-link" href="#official-playback">
-          {hasPlayer ? '공식 플레이어' : '현재 곡'}
+          {status === 'waiting' ? '공식 플레이어에서 재생' : hasPlayer ? '공식 플레이어 보기' : '현재 곡'}
         </a>
       )}
       <button className="room-label room-motion-toggle" type="button" disabled={arriving} aria-pressed={motionPaused} onClick={onToggleMotion}>
