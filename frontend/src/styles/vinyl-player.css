@@ -96,6 +96,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .entrance-ticket .button-primary { margin-top: .35rem; }
 
 .cafe {
+  --room-photo: url('/scenes/oak-room.webp');
   width: min(100%, 112rem);
   margin-inline: auto;
 }
@@ -120,7 +121,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
   content: '';
   position: absolute;
   inset: -4rem 0 0;
-  background: var(--wood) url('/scenes/oak-listening-room.webp') center bottom / cover;
+  background: var(--wood) var(--room-photo) center bottom / cover;
 }
 
 .room-window-light {
@@ -157,7 +158,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
   --arrival-time: 1280ms;
   --arrival-ease: cubic-bezier(.35, 0, .25, 1);
   overflow: clip;
-  background: var(--wood) url('/scenes/oak-listening-room.webp') center bottom / cover;
+  background: var(--wood) var(--room-photo) center bottom / cover;
 }
 
 .cafe-arrival {
@@ -376,7 +377,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
   gap: clamp(1rem, 3vw, 2.75rem);
   align-items: start;
   padding: clamp(1rem, 2.5vw, 2.75rem);
-  background: linear-gradient(90deg, var(--shade), transparent 52%), var(--wood) url('/scenes/oak-listening-room.webp') center bottom / cover;
+  background: linear-gradient(90deg, var(--shade), transparent 52%), var(--wood) var(--room-photo) center bottom / cover;
 }
 .player-station { grid-area: deck; min-width: 0; }
 .player-station h1, .player-controls { background: var(--bg); }
