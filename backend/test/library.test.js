@@ -95,6 +95,23 @@ test('two public registrations of the same video return one result', async conte
   await api.get('/api/v1/library/shared').expect(200, [])
 })
 
+test('a YouTube playlist keeps its share URL when saved and searched', async context => {
+  const { app, api } = fixture(context)
+  const { agent } = await member(app, 'alice')
+  const { body: track } = await write(agent, 'post', '/favorites', {
+    url: 'https://music.youtube.com/playlist?list=PLC77007E23FF423C6&si=tracking',
+    title: 'YouTube playlist',
+  }).expect(201)
+
+  assert.equal(track.sourceUrl, 'https://www.youtube.com/playlist?list=PLC77007E23FF423C6')
+  assert.equal(track.externalId, 'PLC77007E23FF423C6')
+  const { body: personal } = await agent.get('/api/v1/library/mine').query({ q: 'youtube playlist' }).expect(200)
+  assert.equal(personal[0].trackId, track.trackId)
+  await write(agent, 'post', '/library/shared', { trackId: track.trackId }).expect(201)
+  const { body: shared } = await api.get('/api/v1/library/shared').query({ q: 'youtube playlist' }).expect(200)
+  assert.equal(shared[0].sourceUrl, track.sourceUrl)
+})
+
 test('publishing at the cap allows a retry of an existing publication', async context => {
   const { app, db } = fixture(context)
   const { agent, id } = await member(app, 'alice')

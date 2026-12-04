@@ -1,8 +1,30 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { connectSoundCloud } from '../src/services/playerAdapters.js'
+import { connectSoundCloud, connectYouTube } from '../src/services/playerAdapters.js'
 
 const events = Object.fromEntries(['READY', 'PLAY', 'PAUSE', 'PLAY_PROGRESS', 'SEEK', 'FINISH', 'ERROR'].map(name => [name, name]))
+
+test('YouTube playlist videos advance the app only at the confirmed last video', () => {
+  let onStateChange
+  const signals = []
+  const disconnect = connectYouTube({
+    Player: class {
+      constructor(_iframe, { events }) { onStateChange = events.onStateChange }
+      destroy() {}
+    },
+  }, null, true, signal => signals.push(signal))
+  const endAt = index => onStateChange({ data: 0, target: {
+    getPlaylist: () => ['first', 'second'],
+    getPlaylistIndex: () => index,
+  } })
+
+  endAt(0)
+  endAt(-1)
+  endAt(1)
+  disconnect()
+  endAt(1)
+  assert.deepEqual(signals, ['buffering', 'playlist-unknown', 'ended'])
+})
 
 test('SoundCloud playlists advance the app only after their confirmed last sound', () => {
   const listeners = new Map()

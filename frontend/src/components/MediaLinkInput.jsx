@@ -4,9 +4,9 @@ import { getMediaSource } from '../../../shared/mediaUrls.js';
 const linkTypes = {
   YouTube: {
     id: 'youtube',
-    hint: 'YouTube 영상 링크를 붙여 넣어 재생하세요.',
-    placeholder: 'https://www.youtube.com/watch?v=…',
-    error: 'YouTube 영상 페이지의 HTTPS 주소를 입력해 주세요.',
+    hint: 'YouTube 영상 또는 재생목록의 링크를 붙여 넣으세요.',
+    placeholder: 'https://www.youtube.com/playlist?list=…',
+    error: 'YouTube 영상 또는 재생목록 페이지의 HTTPS 주소를 입력해 주세요.',
   },
   SoundCloud: {
     id: 'soundcloud',
@@ -31,7 +31,8 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave }
     if (!matchesPlatform) return;
 
     const slug = source.sourceUrl.split('/').at(-1).replaceAll('-', ' ');
-    const title = source.platform === 'soundcloud' ? slug : `YouTube 영상 (${source.externalId})`;
+    const type = source.kind === 'playlist' ? '재생목록' : '영상';
+    const title = source.platform === 'soundcloud' ? slug : `YouTube ${type} (${source.externalId})`;
     const track = { ...source, title, linkOnly: true };
     const action = event.nativeEvent.submitter?.value;
     if (action === 'enqueue') {

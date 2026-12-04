@@ -1,6 +1,6 @@
 const youtubeStates = { 0: 'ended', 1: 'playing', 2: 'paused', 3: 'buffering' }
 const youtubeErrors = {
-  2: 'YouTube 영상 주소를 확인해 주세요.',
+  2: 'YouTube 영상 또는 재생목록 주소를 확인해 주세요.',
   5: 'YouTube에서 이 영상을 재생할 수 없어요.',
   100: '삭제되었거나 비공개인 YouTube 영상이에요.',
   101: '이 YouTube 영상은 외부 재생이 제한돼요.',
@@ -63,7 +63,7 @@ function loadSdk(platform) {
   return promise
 }
 
-function connectYouTube(YT, iframe, emit) {
+export function connectYouTube(YT, iframe, playlist, emit) {
   let connected = true
   let timer
   const publish = player => emit('sample', {
@@ -91,6 +91,17 @@ function connectYouTube(YT, iframe, emit) {
       onStateChange({ data, target }) {
         if (connected && youtubeStates[data]) {
           if (timer) publish(target)
+          if (data === 0 && playlist) {
+            const count = target.getPlaylist()?.length
+            const index = target.getPlaylistIndex()
+            if (!count || !Number.isInteger(index) || index < 0 || index >= count) {
+              emit('playlist-unknown')
+              return
+            }
+            // YouTube advances within its list. The app queue advances only at the end of the list.
+            emit(index === count - 1 ? 'ended' : 'buffering')
+            return
+          }
           emit(youtubeStates[data])
         }
       },
@@ -206,7 +217,7 @@ export function connectOfficialPlayer(platform, iframe, playlist, onEvent) {
   loadSdk(platform).then(sdk => {
     if (!connected) return
     disconnect = platform === 'youtube'
-      ? connectYouTube(sdk, iframe, emit)
+      ? connectYouTube(sdk, iframe, playlist, emit)
       : connectSoundCloud(sdk.Widget(iframe), sdk.Widget.Events, playlist, emit)
   }).catch(() => emit('connection'))
   return () => {

@@ -13,6 +13,16 @@ export function getMediaSource(input) {
   const path = url.pathname.replace(/\/$/, '');
 
   if (youtubeHosts.has(url.hostname) || url.hostname === 'youtu.be') {
+    if (youtubeHosts.has(url.hostname) && (path === '/playlist' || path === '/embed/videoseries')) {
+      const playlistId = url.searchParams.get('list');
+      if (!playlistId || !/^[\w-]{12,100}$/.test(playlistId)) return null;
+      return {
+        platform: 'youtube',
+        externalId: playlistId,
+        sourceUrl: `https://www.youtube.com/playlist?list=${playlistId}`,
+        kind: 'playlist',
+      };
+    }
     let videoId;
     if (url.hostname === 'youtu.be') videoId = path.slice(1);
     else if (path === '/watch') videoId = url.searchParams.get('v');
