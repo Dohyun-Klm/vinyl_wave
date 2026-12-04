@@ -128,6 +128,7 @@ export default function App() {
             track={displayedTrack}
             status={status}
             position={playback.position}
+            duration={playback.duration}
             hasPlayer={Boolean(frame)}
             onOpenShelf={() => goTo('library', 'library-heading')}
             onOpenDeck={() => goTo('player', 'player-heading')}

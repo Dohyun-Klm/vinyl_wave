@@ -16,3 +16,11 @@ test('the vinyl spins at 33⅓ RPM only during playback, while the arm stays on 
   assert.equal(reduced.record, stopped.record)
   assert.equal(reduced.moving, false)
 })
+
+test('the stylus advances inward and follows a seek without spinning a paused record', () => {
+  const outer = turntablePose({ arm: 0, record: 1 }, 'paused', 0, true, 0)
+  const middle = turntablePose(outer, 'paused', 0, true, .5)
+  const inner = turntablePose(middle, 'paused', 0, true, 1)
+  assert.ok(inner.arm < middle.arm && middle.arm < outer.arm)
+  assert.equal(inner.record, outer.record)
+})

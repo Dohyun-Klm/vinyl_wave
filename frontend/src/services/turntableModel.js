@@ -67,18 +67,6 @@ function makeMaterials() {
       context.fillRect((row * 331) % size - 135, row, 182 + (row * 163) % 230, 1)
     }
   }, true)
-  const grooves = texture(1024, (context, size) => {
-    const center = size / 2
-    context.fillStyle = '#858585'
-    context.fillRect(0, 0, size, size)
-    for (let radius = 135; radius < center; radius += 2.17) {
-      context.lineWidth = .70 + .24 * Math.sin(radius * .76)
-      context.strokeStyle = Math.sin(radius * .31) > .6 ? '#464646' : '#bababa'
-      context.beginPath()
-      context.arc(center, center, radius, 0, tau)
-      context.stroke()
-    }
-  })
   const grooveDirection = texture(128, (context, size) => {
     const center = size / 2
     const pixels = context.createImageData(size, size)
@@ -94,18 +82,11 @@ function makeMaterials() {
     }
     context.putImageData(pixels, 0, 0)
   })
-  const vinylColor = texture(512, (context, size) => {
-    const center = size / 2
-    context.fillStyle = '#100f0f'
+  const vinylColor = texture(1024, (context, size) => {
+    context.fillStyle = '#1b1a18'
     context.fillRect(0, 0, size, size)
-    for (const radius of [.418, .53, .638, .747, .869, .965]) {
-      context.lineWidth = size * .0019
-      context.strokeStyle = '#26231f'
-      context.beginPath()
-      context.arc(center, center, size * radius / 2, 0, tau)
-      context.stroke()
-    }
   }, true)
+  vinylColor.anisotropy = 4
   const label = texture(256, paintLabel, true)
   const underbody = texture(256, (context, size) => {
     context.fillStyle = '#211409'
@@ -125,8 +106,9 @@ function makeMaterials() {
   }, true)
 
   return {
-    textures: [grain, brushedColor, grooves, grooveDirection, vinylColor, label, shadow, underbody],
+    textures: [grain, brushedColor, grooveDirection, vinylColor, label, shadow, underbody],
     label,
+    vinylColor,
     brushed: new MeshPhysicalMaterial({
       map: brushedColor, metalness: .95, roughness: .49,
       roughnessMap: grain, bumpMap: grain, bumpScale: .004, anisotropy: .68,
@@ -135,8 +117,8 @@ function makeMaterials() {
     graphite: new MeshPhysicalMaterial({ color: 0x242423, metalness: .32, roughness: .48 }),
     rubber: new MeshPhysicalMaterial({ color: 0x1c1b19, roughness: .83 }),
     record: new MeshPhysicalMaterial({
-      map: vinylColor, roughness: .36, roughnessMap: grooves, bumpMap: grooves, bumpScale: .0045,
-      specularIntensity: .52, anisotropy: .68, anisotropyMap: grooveDirection,
+      map: vinylColor, roughness: .39, bumpMap: vinylColor, bumpScale: .032,
+      specularIntensity: .57, anisotropy: .43, anisotropyMap: grooveDirection,
     }),
     paper: new MeshPhysicalMaterial({ map: label, roughness: .8 }),
     indicator: new MeshBasicMaterial({ color: 0x8a9d6d }),
@@ -218,10 +200,10 @@ function addRecord(deck, m) {
   const lp = new Group()
   lp.position.set(recordX, .69, recordZ)
   deck.add(lp)
-  drum(lp, m.graphite, 1.50, .035, 0, 0, 0, 128)
-  const record = piece(lp, new CircleGeometry(1.497, 128), m.record, 0, .019, 0)
+  drum(lp, m.graphite, 1.50, .022, 0, 0, 0, 128)
+  const record = piece(lp, new CircleGeometry(1.497, 128), m.record, 0, .012, 0)
   record.rotation.x = -Math.PI / 2
-  const label = piece(lp, new CircleGeometry(.425, 64), m.paper, 0, .021, 0)
+  const label = piece(lp, new CircleGeometry(.425, 64), m.paper, 0, .014, 0)
   label.rotation.x = -Math.PI / 2
   drum(deck, m.chrome, .038, .105, recordX, .717, recordZ, 30)
   return lp
@@ -269,12 +251,24 @@ function addTonearm(deck, m) {
   return arm
 }
 
-export function makeTurntableModel() {
+export function makeTurntableModel(onTextureLoad) {
   const deck = new Group()
   const m = makeMaterials()
   addChassis(deck, m)
   const lp = addRecord(deck, m)
   const arm = addTonearm(deck, m)
+  const vinylPhoto = new Image()
+  vinylPhoto.onload = () => {
+    const canvas = m.vinylColor.image
+    const inset = vinylPhoto.naturalWidth * .02
+    const diameter = vinylPhoto.naturalWidth - inset * 2
+    const context = canvas.getContext('2d')
+    context.filter = 'brightness(1.5)'
+    context.drawImage(vinylPhoto, inset, inset, diameter, diameter, 0, 0, canvas.width, canvas.height)
+    m.vinylColor.needsUpdate = true
+    onTextureLoad()
+  }
+  vinylPhoto.src = '/scenes/pressed-vinyl.webp'
 
   return {
     deck, lp, arm,
@@ -283,9 +277,10 @@ export function makeTurntableModel() {
       m.label.needsUpdate = true
     },
     dispose() {
+      vinylPhoto.onload = null
       deck.traverse(object => object.geometry?.dispose())
       for (const [name, value] of Object.entries(m)) {
-        if (name !== 'textures' && name !== 'label') value.dispose()
+        if (name !== 'textures' && !m.textures.includes(value)) value.dispose()
       }
       for (const map of m.textures) map.dispose()
     },

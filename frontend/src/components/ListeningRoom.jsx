@@ -1,7 +1,7 @@
 import Turntable from './Turntable'
 
 export default function ListeningRoom({
-  arriving, track, status, position, hasPlayer, onOpenShelf, onOpenDeck,
+  arriving, track, status, position, duration, hasPlayer, onOpenShelf, onOpenDeck,
 }) {
   return (
     <section className="listening-room" data-arriving={arriving} aria-labelledby="room-heading">
@@ -11,7 +11,7 @@ export default function ListeningRoom({
         <span className="room-label room-entry-label">음반 선반</span>
       </button>
       <button className="room-deck" type="button" id="deck-entry" onClick={onOpenDeck}>
-        <Turntable track={track} status={status} position={position} view="room" />
+        <Turntable track={track} status={status} position={position} duration={duration} view="room" />
         <span className="room-label room-entry-label">턴테이블</span>
       </button>
       {track && (

@@ -7,11 +7,12 @@ import { makeTurntableModel } from './turntableModel.js'
 const revolution = 2 * Math.PI
 const recordSpeed = revolution / 1.8
 const parked = -.055
-const onRecord = -.53
+const outerGroove = -.31
+const innerGroove = -.69
 
-export function turntablePose(previous, status, seconds, reduced) {
+export function turntablePose(previous, status, seconds, reduced, progress = 0) {
   const engaged = status === 'playing' || status === 'paused' || status === 'buffering'
-  const target = engaged ? onRecord : parked
+  const target = engaged ? outerGroove + (innerGroove - outerGroove) * progress : parked
   const armError = target - previous.arm
   const arm = reduced || Math.abs(armError) < .001
     ? target
@@ -79,7 +80,7 @@ export function mountTurntable(host, view) {
   const start = new Vector3(.20, 3.44, 11)
   const end = close ? new Vector3(1.5, 5.65, 8.1) : start
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  const model = makeTurntableModel()
+  const model = makeTurntableModel(requestDraw)
   const environment = reflectCafe(renderer)
 
   renderer.setClearColor(0x000000, 0)
@@ -127,6 +128,7 @@ export function mountTurntable(host, view) {
   let shadowArm
   let status = 'idle'
   let currentArtwork
+  let progress = 0
   const horizontal = close ? 34 : 31.5
 
   function draw(time) {
@@ -141,7 +143,7 @@ export function mountTurntable(host, view) {
     const approach = !close || motion.matches ? 1 : Math.min(1, (time - startTime) / 440)
     camera.position.copy(start).lerp(end, 1 - (1 - approach) ** 3)
     camera.lookAt(0, close ? .30 : .29, 0)
-    pose = turntablePose(pose, status, seconds, motion.matches)
+    pose = turntablePose(pose, status, seconds, motion.matches, progress)
     model.lp.rotation.y = pose.record
     model.arm.rotation.y = pose.arm
     if (shadowArm === undefined || Math.abs(pose.arm - shadowArm) >= .018 || (!pose.moving && pose.arm !== shadowArm)) {
@@ -194,13 +196,15 @@ export function mountTurntable(host, view) {
   renderer.domElement.addEventListener('webglcontextrestored', restored)
 
   return {
-    update({ status: nextStatus, artworkUrl, position }) {
+    update({ status: nextStatus, artworkUrl, position, duration }) {
+      const nextProgress = duration > 0 ? Math.min(1, Math.max(0, position / duration)) : 0
+      const poseChanged = status !== nextStatus || nextProgress !== progress
+      progress = nextProgress
       if (firstPose) {
         pose.record = (position * recordSpeed) % revolution
-        pose = turntablePose(pose, nextStatus, 0, true)
+        pose = turntablePose(pose, nextStatus, 0, true, progress)
         firstPose = false
       }
-      const stateChanged = status !== nextStatus
       status = nextStatus
       if (currentArtwork !== artworkUrl) {
         currentArtwork = artworkUrl
@@ -217,7 +221,7 @@ export function mountTurntable(host, view) {
           image.src = artworkUrl
         }
         requestDraw()
-      } else if (stateChanged) {
+      } else if (poseChanged) {
         requestDraw()
       }
     },

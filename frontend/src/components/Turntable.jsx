@@ -1,16 +1,16 @@
 import { useEffect, useRef } from 'react'
 import './Turntable.css'
 
-export default function Turntable({ track, status = 'idle', position = 0, view = 'detail' }) {
+export default function Turntable({ track, status = 'idle', position = 0, duration = 0, view = 'detail' }) {
   const host = useRef(null)
   const activeScene = useRef(null)
   const playback = useRef(null)
   const artworkUrl = track?.artworkUrl
 
   useEffect(() => {
-    playback.current = { status, artworkUrl, position }
+    playback.current = { status, artworkUrl, position, duration }
     activeScene.current?.update(playback.current)
-  }, [status, artworkUrl, position])
+  }, [status, artworkUrl, position, duration])
 
   useEffect(() => {
     let mounted = true
