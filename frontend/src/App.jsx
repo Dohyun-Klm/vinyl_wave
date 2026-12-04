@@ -61,7 +61,7 @@ export default function App() {
 
   function goTo(next, id) {
     focusTarget.current = id
-    setArriving(screen === 'entrance' && next === 'room')
+    setArriving(screen === 'entrance' && next === 'room' && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     setScreen(next)
   }
 
@@ -114,10 +114,16 @@ export default function App() {
   if (screen === 'entrance') return <Entrance onEnter={enter} />
 
   return (
-    <div className="cafe">
+    <div className="cafe" data-arriving={arriving}>
+      {arriving && (
+        <div className="cafe-arrival" aria-hidden="true" onAnimationEnd={event => {
+          if (event.target === event.currentTarget && event.animationName === 'clear-doorway') setArriving(false)
+        }} />
+      )}
       <Header
         user={user}
         screen={screen}
+        arriving={arriving}
         onBack={() => goTo('room', screen === 'library' ? 'shelf-entry' : 'deck-entry')}
         onExit={exit}
       />

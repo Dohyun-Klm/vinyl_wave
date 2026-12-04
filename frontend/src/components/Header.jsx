@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import './Header.css'
 
-export default function Header({ user, screen, onBack, onExit }) {
+export default function Header({ user, screen, arriving, onBack, onExit }) {
   const [error, setError] = useState(false)
   const [pending, setPending] = useState(false)
 
@@ -24,7 +24,7 @@ export default function Header({ user, screen, onBack, onExit }) {
   }
 
   return (
-    <header className="cafe-header">
+    <header className="cafe-header" inert={arriving}>
       <strong className="cafe-wordmark">Vinyl Wave</strong>
       {screen !== 'room' && (
         <button type="button" className="button-secondary cafe-back" onClick={onBack}>

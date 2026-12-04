@@ -117,31 +117,74 @@ input::placeholder { color: var(--muted); opacity: 1; }
   background: var(--wood) url('/scenes/oak-listening-room.webp') center bottom / cover;
 }
 
-.listening-room[data-arriving='true'] .room-ambience {
-  animation: enter-room 640ms var(--ease-out) both;
+.cafe[data-arriving='true'] {
+  --arrival-time: 1280ms;
+  overflow: clip;
+  background: var(--wood) url('/scenes/oak-listening-room.webp') center bottom / cover;
 }
 
-.listening-room[data-arriving='true']::after {
+.cafe-arrival {
+  /* Match the 16:9 entrance photograph's hinge and latch under background-size: cover. */
+  --door-hinge: calc(50% - max(23.35%, 41.51svh));
+  --door-edge: calc(50% + max(23.56%, 41.88svh));
+  position: fixed;
+  inset: 0;
+  width: min(100%, 112rem);
+  margin-inline: auto;
+  z-index: 10;
+  perspective: 85rem;
+  pointer-events: none;
+  animation: clear-doorway var(--arrival-time) linear both;
+}
+
+.cafe-arrival::before, .cafe-arrival::after {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 1;
-  pointer-events: none;
   background: var(--wood) url('/scenes/oak-entry.webp') center / cover;
-  clip-path: inset(0 25% 0 25%);
-  transform-origin: 25% 50%;
-  animation: open-door 560ms var(--ease-out) both;
 }
 
-@keyframes open-door {
-  0% { opacity: 1; transform: perspective(65rem) rotateY(0); }
-  60% { opacity: .9; }
-  100% { opacity: 0; transform: perspective(65rem) rotateY(-78deg); }
+.cafe-arrival::before {
+  mask-image: linear-gradient(to right, var(--wood) var(--door-hinge), transparent var(--door-hinge) var(--door-edge), var(--wood) var(--door-edge));
 }
 
-@keyframes enter-room {
-  from { transform: scale(1.05) translateX(1.5%); filter: brightness(.65); }
-  to { transform: none; filter: none; }
+.cafe-arrival::after {
+  clip-path: inset(0 calc(100% - var(--door-edge)) 0 var(--door-hinge));
+  transform-origin: var(--door-hinge) 50%;
+  backface-visibility: hidden;
+  animation: swing-door 720ms var(--ease-out) both;
+}
+
+.cafe[data-arriving='true'] .cafe-main {
+  transform-origin: 50% 56%;
+  animation: cross-threshold var(--arrival-time) linear both;
+}
+
+.cafe[data-arriving='true'] .cafe-header,
+.cafe[data-arriving='true'] :is(.room-shelf, .room-deck .room-label) {
+  animation: reveal-room-controls var(--arrival-time) linear both;
+}
+
+@keyframes swing-door {
+  from { transform: rotateY(0); }
+  to { transform: rotateY(96deg); }
+}
+
+@keyframes clear-doorway {
+  0%, 57% { opacity: 1; transform: none; animation-timing-function: var(--ease-out); }
+  73% { opacity: .92; transform: scale(1.62); animation-timing-function: var(--ease-out); }
+  85%, 100% { opacity: 0; transform: scale(2.23); }
+}
+
+@keyframes cross-threshold {
+  0%, 57% { transform: none; animation-timing-function: var(--ease-out); }
+  77% { transform: scale(1.105); animation-timing-function: var(--ease-out); }
+  100% { transform: none; }
+}
+
+@keyframes reveal-room-controls {
+  0%, 74% { opacity: 0; visibility: hidden; }
+  100% { opacity: 1; visibility: visible; }
 }
 
 .room-shelf, .room-deck {
@@ -377,6 +420,8 @@ input::placeholder { color: var(--muted); opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .listening-room[data-arriving='true'] .room-ambience { animation: none; }
-  .listening-room[data-arriving='true']::after { content: none; }
+  .cafe-arrival { visibility: hidden; animation-duration: 1ms; }
+  .cafe-arrival::after, .cafe[data-arriving='true'] .cafe-main,
+  .cafe[data-arriving='true'] .cafe-header,
+  .cafe[data-arriving='true'] :is(.room-shelf, .room-deck .room-label) { animation: none; }
 }
