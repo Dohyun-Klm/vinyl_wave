@@ -42,40 +42,78 @@ function paintLabel(context, size, image) {
 }
 
 function makeMaterials() {
-  const grain = texture(384, (context, size) => {
+  const grain = texture(512, (context, size) => {
     for (let row = 0; row < size; row++) {
-      const shade = 143 + Math.round(24 * Math.sin(row * 19.41) + 11 * Math.sin(row * .35))
+      const shade = 153 + Math.round(27 * Math.sin(row * 19.41) + 13 * Math.sin(row * .35))
       context.fillStyle = `rgb(${shade}, ${shade}, ${shade})`
       context.fillRect(0, row, size, 1)
+      const start = (row * 331) % size
+      context.fillStyle = row % 3 ? '#1616162b' : '#f2f2f23a'
+      context.fillRect(start, row, 24 + (row * 163) % 230, 1)
     }
   })
-  const grooves = texture(768, (context, size) => {
+  const brushedColor = texture(512, (context, size) => {
+    const light = context.createLinearGradient(0, 0, size, 0)
+    light.addColorStop(0, '#c0b4a6')
+    light.addColorStop(.19, '#f7ece0')
+    light.addColorStop(.36, '#dad3cb')
+    light.addColorStop(.58, '#ada9a4')
+    light.addColorStop(.78, '#d4c6b7')
+    light.addColorStop(1, '#918c86')
+    context.fillStyle = light
+    context.fillRect(0, 0, size, size)
+    for (let row = 0; row < size; row++) {
+      context.fillStyle = Math.sin(row * 16.24) > .18 ? '#2b230f18' : '#fff1d52d'
+      context.fillRect((row * 331) % size - 135, row, 182 + (row * 163) % 230, 1)
+    }
+  }, true)
+  const grooves = texture(1024, (context, size) => {
+    const center = size / 2
     context.fillStyle = '#858585'
     context.fillRect(0, 0, size, size)
-    context.lineWidth = .7
-    for (let radius = 100; radius < size / 2; radius += 1.57) {
-      context.strokeStyle = Math.floor(radius) % 11 === 0 ? '#555555' : '#999999'
+    for (let radius = 135; radius < center; radius += 2.17) {
+      context.lineWidth = .70 + .24 * Math.sin(radius * .76)
+      context.strokeStyle = Math.sin(radius * .31) > .6 ? '#464646' : '#bababa'
       context.beginPath()
-      context.arc(size / 2, size / 2, radius, 0, tau)
+      context.arc(center, center, radius, 0, tau)
       context.stroke()
     }
   })
-  const recordColor = texture(768, (context, size) => {
+  const grooveDirection = texture(128, (context, size) => {
     const center = size / 2
-    const bands = context.createRadialGradient(center, center, 100, center, center, center)
-    bands.addColorStop(0, '#181614')
-    bands.addColorStop(.25, '#1d1b19')
-    bands.addColorStop(.47, '#1a1816')
-    bands.addColorStop(.52, '#201e1b')
-    bands.addColorStop(.68, '#1c1a18')
-    bands.addColorStop(.71, '#171614')
-    bands.addColorStop(.76, '#1c1a18')
-    bands.addColorStop(.95, '#1a1917')
-    bands.addColorStop(1, '#23211e')
-    context.fillStyle = bands
+    const pixels = context.createImageData(size, size)
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const angle = Math.atan2(center - y, x - center)
+        const offset = (y * size + x) * 4
+        pixels.data[offset] = 127.5 * (1 + Math.cos(angle))
+        pixels.data[offset + 1] = 127.5 * (1 + Math.sin(angle))
+        pixels.data[offset + 2] = 255
+        pixels.data[offset + 3] = 255
+      }
+    }
+    context.putImageData(pixels, 0, 0)
+  })
+  const vinylColor = texture(512, (context, size) => {
+    const center = size / 2
+    context.fillStyle = '#100f0f'
     context.fillRect(0, 0, size, size)
+    for (const radius of [.418, .53, .638, .747, .869, .965]) {
+      context.lineWidth = size * .0019
+      context.strokeStyle = '#26231f'
+      context.beginPath()
+      context.arc(center, center, size * radius / 2, 0, tau)
+      context.stroke()
+    }
   }, true)
   const label = texture(256, paintLabel, true)
+  const underbody = texture(256, (context, size) => {
+    context.fillStyle = '#211409'
+    context.filter = 'blur(10px)'
+    context.beginPath()
+    context.roundRect(size * .095, size * .11, size * .81, size * .78, size * .06)
+    context.fill()
+  }, true)
   const shadow = texture(128, (context, size) => {
     const center = size / 2
     const fade = context.createRadialGradient(center, center, 5, center, center, center)
@@ -87,23 +125,23 @@ function makeMaterials() {
   }, true)
 
   return {
-    textures: [grain, grooves, recordColor, label, shadow],
+    textures: [grain, brushedColor, grooves, grooveDirection, vinylColor, label, shadow, underbody],
     label,
     brushed: new MeshPhysicalMaterial({
-      color: 0x9f9688, metalness: .98, roughness: .53,
-      bumpMap: grain, bumpScale: .003, anisotropy: .36,
+      map: brushedColor, metalness: .95, roughness: .49,
+      roughnessMap: grain, bumpMap: grain, bumpScale: .004, anisotropy: .68,
     }),
-    chrome: new MeshPhysicalMaterial({ color: 0xb7ad9e, metalness: 1, roughness: .27 }),
+    chrome: new MeshPhysicalMaterial({ color: 0xd8ccc0, metalness: 1, roughness: .20 }),
     graphite: new MeshPhysicalMaterial({ color: 0x242423, metalness: .32, roughness: .48 }),
     rubber: new MeshPhysicalMaterial({ color: 0x1c1b19, roughness: .83 }),
     record: new MeshPhysicalMaterial({
-      map: recordColor, roughness: .42, bumpMap: grooves, bumpScale: .006,
-      specularIntensity: .19, clearcoat: .05, clearcoatRoughness: .31, anisotropy: .31,
+      map: vinylColor, roughness: .36, roughnessMap: grooves, bumpMap: grooves, bumpScale: .0045,
+      specularIntensity: .52, anisotropy: .68, anisotropyMap: grooveDirection,
     }),
     paper: new MeshPhysicalMaterial({ map: label, roughness: .8 }),
     indicator: new MeshBasicMaterial({ color: 0x8a9d6d }),
     contact: new MeshBasicMaterial({ map: shadow, transparent: true, opacity: .74, depthWrite: false, toneMapped: false }),
-    cast: new MeshBasicMaterial({ map: shadow, transparent: true, opacity: .88, depthWrite: false, toneMapped: false }),
+    cast: new MeshBasicMaterial({ map: underbody, transparent: true, opacity: .83, depthWrite: false, toneMapped: false }),
   }
 }
 
@@ -129,45 +167,48 @@ function tabletop(parent, material, width, depth, x, z, y = .001) {
 }
 
 function addChassis(deck, m) {
-  tabletop(deck, m.cast, 5.9, 4.55, .34, -.18)
+  tabletop(deck, m.cast, 5.58, 4.18, .10, .035)
   for (const x of [-1.91, 1.91]) {
-    for (const z of [-1.44, 1.53]) {
+    for (const z of [-1.37, 1.53]) {
       tabletop(deck, m.contact, .83, .70, x + .04, z + .035, .002)
-      drum(deck, m.rubber, .23, .116, x, .059, z, 32)
-      drum(deck, m.graphite, .205, .144, x, .171, z, 32)
+      drum(deck, m.rubber, .238, .097, x, .05, z, 48)
+      drum(deck, m.graphite, .208, .050, x, .101, z, 48)
     }
   }
-  box(deck, m.graphite, 4.61, .075, 3.38, 0, .245, 0, .035)
-  box(deck, m.brushed, 4.72, .217, 3.48, 0, .385, 0, .046)
-  box(deck, m.chrome, 4.65, .031, 3.41, 0, .493, 0, .014)
-  box(deck, m.brushed, 4.62, .032, 3.39, 0, .507, 0, .014)
+  box(deck, m.graphite, 4.64, .083, 3.40, 0, .142, 0, .02)
+  box(deck, m.brushed, 4.72, .35, 3.48, 0, .346, 0, .022)
 
-  for (const [x, z, radius] of [[-1.95, 1.24, .15], [1.86, 1.17, .109], [1.92, .72, .08]]) {
-    drum(deck, m.graphite, radius + .034, .017, x, .53, z)
-    drum(deck, m.brushed, radius, .15, x, .60, z)
-    drum(deck, m.chrome, radius - .008, .018, x, .682, z)
+  for (const [x, z, radius, height] of [[-1.92, 1.27, .16, .23], [1.91, 1.10, .103, .17]]) {
+    drum(deck, m.graphite, radius + .026, .017, x, .53, z)
+    drum(deck, m.brushed, radius, height, x, .53 + height / 2, z)
+    piece(deck, new CylinderGeometry(radius - .015, radius, .019, 48), m.brushed, x, .53 + height, z)
   }
-  drum(deck, m.indicator, .036, .013, 2.04, .527, 1.39, 24)
+  drum(deck, m.indicator, .024, .008, 1.97, .524, -.66, 24)
   for (const x of [-2.13, 2.13]) {
     for (const z of [-1.50, 1.50]) {
-      drum(deck, m.graphite, .040, .016, x, .522, z, 20)
-      const slot = piece(deck, new BoxGeometry(.037, .008, .012), m.chrome, x, .533, z)
+      drum(deck, m.graphite, .035, .012, x, .522, z, 20)
+      const slot = piece(deck, new BoxGeometry(.039, .007, .009), m.chrome, x, .531, z)
       slot.rotation.y = -.41
     }
   }
 }
 
 function addRecord(deck, m) {
-  drum(deck, m.graphite, 1.53, .041, recordX, .536, recordZ, 128)
-  drum(deck, m.chrome, 1.56, .104, recordX, .604, recordZ, 128)
-  drum(deck, m.graphite, 1.563, .039, recordX, .594, recordZ, 128)
-  drum(deck, m.brushed, 1.565, .012, recordX, .620, recordZ, 128)
+  drum(deck, m.graphite, 1.57, .044, recordX, .536, recordZ, 128)
+  piece(deck, new CylinderGeometry(1.55, 1.60, .142, 128), m.chrome, recordX, .608, recordZ)
+  for (const [radius, y] of [[1.59, .562], [1.574, .606], [1.558, .653]]) {
+    drum(deck, m.graphite, radius, .018, recordX, y, recordZ, 128)
+  }
 
-  const dots = new InstancedMesh(new BoxGeometry(.018, .012, .012), m.chrome, 128)
+  const dots = new InstancedMesh(new CylinderGeometry(.012, .012, .008, 8), m.chrome, 256)
   const marker = new Object3D()
+  marker.rotation.order = 'YXZ'
+  marker.rotation.x = Math.PI / 2
   for (let index = 0; index < dots.count; index++) {
-    const angle = index / dots.count * tau
-    marker.position.set(recordX + Math.sin(angle) * 1.566, .597, recordZ + Math.cos(angle) * 1.566)
+    const row = Math.floor(index / 128)
+    const angle = ((index % 128 + .5 * row) / 128) * tau
+    const radius = 1.592 - .014 * row
+    marker.position.set(recordX + Math.sin(angle) * radius, .573 + .038 * row, recordZ + Math.cos(angle) * radius)
     marker.rotation.y = angle
     marker.updateMatrix()
     dots.setMatrixAt(index, marker.matrix)
@@ -175,12 +216,12 @@ function addRecord(deck, m) {
   deck.add(dots)
 
   const lp = new Group()
-  lp.position.set(recordX, .674, recordZ)
+  lp.position.set(recordX, .69, recordZ)
   deck.add(lp)
   drum(lp, m.graphite, 1.50, .035, 0, 0, 0, 128)
   const record = piece(lp, new CircleGeometry(1.497, 128), m.record, 0, .019, 0)
   record.rotation.x = -Math.PI / 2
-  const label = piece(lp, new CircleGeometry(.405, 64), m.paper, 0, .021, 0)
+  const label = piece(lp, new CircleGeometry(.425, 64), m.paper, 0, .021, 0)
   label.rotation.x = -Math.PI / 2
   drum(deck, m.chrome, .038, .105, recordX, .717, recordZ, 30)
   return lp
@@ -189,26 +230,42 @@ function addRecord(deck, m) {
 function addTonearm(deck, m) {
   const x = 1.67
   const z = -1.19
-  drum(deck, m.graphite, .316, .058, x, .548, z)
-  drum(deck, m.brushed, .254, .151, x, .647, z)
-  drum(deck, m.chrome, .176, .151, x, .774, z)
+  drum(deck, m.graphite, .31, .086, x, .56, z)
+  drum(deck, m.chrome, .277, .032, x, .619, z)
+  drum(deck, m.graphite, .242, .126, x, .676, z)
+  drum(deck, m.brushed, .18, .123, x, .774, z)
+  const lever = drum(deck, m.chrome, .024, .26, x + .31, .683, z + .026, 20)
+  lever.rotation.z = Math.PI / 2
+  box(deck, m.graphite, .122, .064, .106, x + .46, .683, z + .026, .012)
+  const rest = drum(deck, m.graphite, .035, .20, 1.60, .622, .30, 20)
+  box(deck, m.graphite, .096, .034, .062, rest.position.x, .726, rest.position.z, .008)
   const arm = new Group()
   arm.position.set(x, .888, z)
   deck.add(arm)
-  box(arm, m.brushed, .262, .207, .198, 0, 0, 0, .025)
-  const weight = drum(arm, m.chrome, .145, .22, 0, .026, -.24, 48)
+  box(arm, m.graphite, .177, .154, .209, 0, 0, -.008, .016)
+  box(arm, m.brushed, .292, .044, .211, 0, .093, -.036, .009)
+  for (const side of [-.128, .128]) {
+    box(arm, m.chrome, .035, .214, .192, side, 0, -.037, .009)
+    const pin = drum(arm, m.graphite, .035, .010, side * 1.16, 0, -.037, 24)
+    pin.rotation.z = Math.PI / 2
+  }
+  const weight = drum(arm, m.brushed, .14, .26, 0, .025, -.245, 64)
   weight.rotation.x = Math.PI / 2
+  const weightRim = drum(arm, m.chrome, .143, .022, 0, .025, -.35, 64)
+  weightRim.rotation.x = Math.PI / 2
   const course = new CatmullRomCurve3([
     new Vector3(0, 0, .08), new Vector3(.035, .013, .56), new Vector3(.048, -.008, 1.11),
     new Vector3(-.037, -.053, 1.44), new Vector3(-.205, -.087, 1.64),
     new Vector3(-.25, -.097, 1.90),
   ])
-  piece(arm, new TubeGeometry(course, 45, .046, 12, false), m.chrome, 0, 0, 0)
-  const head = box(arm, m.graphite, .208, .055, .32, -.25, -.118, 1.99, .014)
-  head.rotation.y = -.08
-  box(arm, m.brushed, .168, .054, .105, -.25, -.171, 2.078, .011)
-  piece(arm, new CylinderGeometry(.015, .004, .028, 10), m.chrome, -.25, -.206, 2.098)
-  for (const headX of [-.304, -.198]) drum(arm, m.chrome, .021, .014, headX, -.083, 1.997, 16)
+  piece(arm, new TubeGeometry(course, 45, .034, 14, false), m.chrome, 0, 0, 0)
+  box(arm, m.brushed, .196, .050, .283, -.25, -.115, 1.99, .009)
+  box(arm, m.graphite, .157, .053, .158, -.25, -.162, 2.054, .009)
+  box(arm, m.chrome, .103, .016, .043, -.25, -.19, 2.107, .005)
+  piece(arm, new CylinderGeometry(.011, .003, .024, 10), m.chrome, -.25, -.205, 2.098)
+  for (const headZ of [1.94, 2.06]) {
+    for (const headX of [-.303, -.197]) drum(arm, m.graphite, .012, .008, headX, -.087, headZ, 16)
+  }
   return arm
 }
 
