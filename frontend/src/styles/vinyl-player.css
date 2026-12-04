@@ -94,6 +94,8 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .entrance-ticket label { display: grid; gap: .2rem; font-size: .86rem; }
 .entrance-ticket p { margin: 0; font-size: .86rem; }
 .entrance-ticket .button-primary { margin-top: .35rem; }
+.entrance-browse { margin-top: .4rem; }
+.entrance-ticket .muted { color: var(--muted); }
 
 .cafe {
   --room-photo: url('/scenes/oak-room.webp');
