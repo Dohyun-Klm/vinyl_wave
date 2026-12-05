@@ -25,7 +25,7 @@ export function turntablePose(previous, status, seconds, reduced, progress = 0) 
   }
 }
 
-function reflectCafe(renderer) {
+function reflectCafe(renderer, silver) {
   const room = new Scene()
   room.background = new Color(0x746d64)
   const canvas = document.createElement('canvas')
@@ -50,6 +50,12 @@ function reflectCafe(renderer) {
     [4.5, 5.8, -.8, 3.85, -5.2, 0xffedd7, 1.6, diffused],
     [1.4, 3.6, -1.7, 2.4, -4.85, 0xffdbab, 2.5, diffused],
     [2.2, 5.3, 2.3, 4.1, -5.3, 0xe8e8fa, 1.2, diffused],
+    ...(silver ? [
+      [1.05, 3.4, -2.4, 2.85, -5.1, 0xfff0dc, 3.6],
+      [.75, 3.1, -.85, 3.4, -5.8, 0xfff7ec, 2.9],
+      [1.9, 3.2, -1.8, -2.15, 6.1, 0xf4e6d4, 2.6, diffused],
+      [1.15, 3.1, 1.8, -2.45, 5.8, 0xfff0e0, 1.9, diffused],
+    ] : []),
   ]) {
     const face = new Mesh(new PlaneGeometry(width, height), new MeshBasicMaterial({
       color: new Color(color).multiplyScalar(intensity),
@@ -62,7 +68,7 @@ function reflectCafe(renderer) {
     room.add(face)
   }
   const pmrem = new PMREMGenerator(renderer)
-  const reflection = pmrem.fromScene(room, .041)
+  const reflection = pmrem.fromScene(room, silver ? .023 : .041)
   for (const face of room.children) {
     face.geometry.dispose()
     face.material.dispose()
@@ -72,16 +78,17 @@ function reflectCafe(renderer) {
   return reflection
 }
 
-export function mountTurntable(host, view) {
+export function mountTurntable(host, view, silverModel) {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true })
   const scene = new Scene()
   const close = view === 'detail'
   const camera = new PerspectiveCamera(25, 1, .1, 50)
-  const start = new Vector3(.20, 3.44, 11)
-  const end = close ? new Vector3(1.5, 5.65, 8.1) : start
+  const start = silverModel ? new Vector3(0, 7.238, 11.391) : new Vector3(.20, 3.44, 11)
+  const end = !close ? start : silverModel ? new Vector3(0, 6.33, 9.90) : new Vector3(1.5, 5.65, 8.1)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  const model = makeTurntableModel(requestDraw)
-  const environment = reflectCafe(renderer)
+  const model = silverModel ?? makeTurntableModel(requestDraw)
+  renderer.domElement.dataset.model = model.deck.userData.sculptRuntime ? 'silver' : 'c'
+  const environment = reflectCafe(renderer, Boolean(silverModel))
 
   renderer.setClearColor(0x000000, 0)
   renderer.toneMapping = ACESFilmicToneMapping
@@ -91,6 +98,7 @@ export function mountTurntable(host, view) {
   renderer.shadowMap.type = PCFShadowMap
   scene.environment = environment.texture
   scene.add(model.deck, new HemisphereLight(0xffedcf, 0x594538, .38))
+  if (model.lights) scene.add(model.lights)
   const daylight = new DirectionalLight(0xffdfae, 1.8)
   daylight.position.set(-5, 7, -2.1)
   daylight.castShadow = true
@@ -108,6 +116,7 @@ export function mountTurntable(host, view) {
     }
   })
   const counter = new Mesh(new PlaneGeometry(7.2, 5.5), new ShadowMaterial({ color: 0x382012, opacity: .27 }))
+  counter.visible = !silverModel
   counter.position.y = .003
   counter.rotation.x = -Math.PI / 2
   counter.receiveShadow = true
@@ -129,7 +138,7 @@ export function mountTurntable(host, view) {
   let status = 'idle'
   let currentArtwork
   let progress = 0
-  const horizontal = close ? 34 : 31.5
+  const horizontal = close ? (silverModel ? 29.5 : 34) : 31.5
 
   function draw(time) {
     job = 0
@@ -144,8 +153,11 @@ export function mountTurntable(host, view) {
     camera.position.copy(start).lerp(end, 1 - (1 - approach) ** 3)
     camera.lookAt(0, close ? .30 : .29, 0)
     pose = turntablePose(pose, status, seconds, motion.matches, progress)
-    model.lp.rotation.y = pose.record
-    model.arm.rotation.y = pose.arm
+    if (model.pose) model.pose(pose.record, pose.arm)
+    else {
+      model.lp.rotation.y = pose.record
+      model.arm.rotation.y = pose.arm
+    }
     if (shadowArm === undefined || Math.abs(pose.arm - shadowArm) >= .018 || (!pose.moving && pose.arm !== shadowArm)) {
       daylight.shadow.needsUpdate = true
       shadowArm = pose.arm

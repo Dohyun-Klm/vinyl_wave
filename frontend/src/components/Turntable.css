@@ -27,6 +27,11 @@
   filter: drop-shadow(0 .38rem .48rem var(--depth));
 }
 
+.turntable[data-model='silver'] .turntable-fallback {
+  padding: 0;
+  filter: none;
+}
+
 .cover-small img, .library-cover img {
   display: block;
   width: 100%;
