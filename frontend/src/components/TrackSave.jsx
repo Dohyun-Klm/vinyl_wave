@@ -6,7 +6,8 @@ import ResourceMessage from './ResourceMessage'
 
 export default function TrackSave({ track, playlists, favorites, onClose, onSaved }) {
   const action = useWriteAction()
-  const favorite = favorites.data?.find(item => trackKey(item) === trackKey(track))
+  const albumTracks = track.tracks
+  const favorite = albumTracks ? undefined : favorites.data?.find(item => trackKey(item) === trackKey(track))
   const savedTrack = favorite ?? track
   const savedId = track.trackId || favorite?.trackId
 
@@ -14,11 +15,19 @@ export default function TrackSave({ track, playlists, favorites, onClose, onSave
 
   function submit(event) {
     event.preventDefault()
-    const toPlaylist = event.nativeEvent.submitter?.value === 'playlist'
+    const toPlaylist = albumTracks || event.nativeEvent.submitter?.value === 'playlist'
     if (action.pending || (toPlaylist ? playlists.loading : favorites.loading || !favorites.data)) return
     const { title, artist, album, playlist } = Object.fromEntries(new FormData(event.currentTarget))
-    const body = { url: track.sourceUrl, title: title ?? savedTrack.title, artist: artist ?? savedTrack.artist, album: album ?? savedTrack.album }
     if (toPlaylist && !playlist) return
+    if (albumTracks) {
+      const tracks = albumTracks.map(({ sourceUrl, title, artist, album }) => ({ url: sourceUrl, title, artist, album }))
+      action.run(async () => {
+        await apiRequest(`/playlists/${playlist}/tracks/batch`, { method: 'POST', body: { tracks } })
+        onSaved()
+      }, `재생목록에서 수록곡 ${tracks.length}곡을 들을 수 있어요.`)
+      return
+    }
+    const body = { url: track.sourceUrl, title: title ?? savedTrack.title, artist: artist ?? savedTrack.artist, album: album ?? savedTrack.album }
     const remove = !toPlaylist && Boolean(favorite)
     const path = toPlaylist ? `/playlists/${playlist}/tracks` : remove ? `/favorites/${favorite.trackId}` : '/favorites'
     action.run(async () => {
@@ -31,13 +40,14 @@ export default function TrackSave({ track, playlists, favorites, onClose, onSave
   return (
     <section className="collection-panel save-panel" aria-labelledby="track-save-title">
       <div className="collection-heading">
-        <h2 id="track-save-title" tabIndex={-1}>곡 저장</h2>
+        <h2 id="track-save-title" tabIndex={-1}>{albumTracks ? '앨범 저장' : '곡 저장'}</h2>
         <button type="button" className="button-secondary" disabled={action.pending} onClick={onClose}>닫기</button>
       </div>
-      <ResourceMessage resource={favorites} />
+      {!albumTracks && <ResourceMessage resource={favorites} />}
       <ResourceMessage resource={playlists} />
       <form className="collection-panel" onSubmit={submit}>
-        {savedId ? <p><strong>{savedTrack.title}</strong></p> : (
+        {albumTracks ? <p>{albumTracks[0].album || 'YouTube 재생목록'} · {albumTracks.length}곡</p>
+          : savedId ? <p><strong>{savedTrack.title}</strong></p> : (
           <div className="save-fields">
             <label>곡 제목<input name="title" required maxLength={150} defaultValue={track.title} /></label>
             <label>아티스트<input name="artist" maxLength={120} defaultValue={track.artist ?? ''} /></label>
@@ -45,15 +55,16 @@ export default function TrackSave({ track, playlists, favorites, onClose, onSave
           </div>
         )}
         <div className="collection-actions">
-          <button type="submit" className="button-primary" value="favorite" aria-pressed={Boolean(favorite)}
+          {!albumTracks && <button type="submit" className="button-primary" value="favorite" aria-pressed={Boolean(favorite)}
             disabled={!favorites.data} aria-disabled={action.pending || favorites.loading || undefined}>
             {favorite ? '즐겨찾기에서 빼기' : '즐겨찾기에 저장'}
-          </button>
+          </button>}
           {!!playlists.data?.length && <>
             <select name="playlist" aria-label="저장할 재생목록" disabled={action.pending}>
               {playlists.data.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}
             </select>
-            <button type="submit" className="button-secondary" value="playlist" aria-disabled={action.pending || playlists.loading || undefined}>재생목록에 저장</button>
+            <button type="submit" className={albumTracks ? 'button-primary' : 'button-secondary'} value="playlist"
+              aria-disabled={action.pending || playlists.loading || undefined}>{action.pending && albumTracks ? '저장 중…' : '재생목록에 저장'}</button>
           </>}
         </div>
         {playlists.data?.length === 0 && <p>재생목록을 만들면 여기에 곡을 저장할 수 있어요.</p>}

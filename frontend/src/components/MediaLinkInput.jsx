@@ -25,7 +25,8 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
   const [added, setAdded] = useState(false);
   const [loading, setLoading] = useState(null);
   const [readError, setReadError] = useState('');
-  const [tracks, setTracks] = useState([]);
+  const [playlist, setPlaylist] = useState(null);
+  const tracks = playlist?.tracks ?? [];
   const [linkTarget, setLinkTarget] = useState('playlist');
   const request = useRef(null);
   const link = linkTypes[platform];
@@ -60,7 +61,7 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
       setReadError('이 재생목록에서 불러올 수 있는 곡이 없어요.');
       return;
     }
-    if (action === 'save') setTracks(songs);
+    if (action === 'save') setPlaylist({ url: frame.url, tracks: songs });
     else {
       onImportPlaylist(songs, action !== 'enqueue');
       if (action === 'enqueue') setAdded(true);
@@ -75,7 +76,7 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
     setAdded(false);
     setInvalid(!matchesPlatform);
     setReadError('');
-    setTracks([]);
+    setPlaylist(null);
     if (!matchesPlatform) return;
 
     const action = event.nativeEvent.submitter?.value;
@@ -120,7 +121,7 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
             setInvalid(false);
             setAdded(false);
             setReadError('');
-            setTracks([]);
+            setPlaylist(null);
           }}
         />
         {hasBoth && <label className="collection-select">가져올 범위
@@ -128,7 +129,7 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
             setLinkTarget(event.target.value);
             setAdded(false);
             setReadError('');
-            setTracks([]);
+            setPlaylist(null);
           }}>
             <option value="playlist">앨범·재생목록 전체</option>
             <option value="track">이 곡만</option>
@@ -155,7 +156,12 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
       {added && <p role="status">대기열에서 곡을 확인할 수 있어요.</p>}
       {tracks.length > 0 && (
         <div className="collection-panel">
-          <p role="status">저장할 곡을 선택해 주세요.</p>
+          <div className="collection-actions">
+            <p role="status">수록곡 {tracks.length}곡</p>
+            {tracks.length <= 100 &&
+              <button type="button" className="button-primary" onClick={() => onSave(playlist)}>앨범 한 번에 저장</button>}
+          </div>
+          {tracks.length > 100 && <p>재생목록에는 최대 100곡을 저장할 수 있어요. 아래에서 곡을 골라 주세요.</p>}
           <TrackList tracks={tracks} onSelect={onSelect} onSave={onSave} />
         </div>
       )}

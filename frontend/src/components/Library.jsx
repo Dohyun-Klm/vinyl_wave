@@ -112,7 +112,8 @@ export default function Library({
           <button type="button" className="platform-btn" aria-pressed={scope === 'mine'} onClick={() => setScope('mine')}>내 저장곡</button>
         </div>
         {saveDraft && user && (
-          <TrackSave key={trackKey(saveDraft)} track={saveDraft} playlists={playlists} favorites={favorites} onClose={closeSave} onSaved={refreshSaved} />
+          <TrackSave key={saveDraft.url ?? trackKey(saveDraft)}
+            track={saveDraft} playlists={playlists} favorites={favorites} onClose={closeSave} onSaved={refreshSaved} />
         )}
         {scope === 'mine' && user && (
           <div className="collection-actions" aria-label="내 저장곡 메뉴" role="group">

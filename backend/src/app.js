@@ -29,7 +29,9 @@ export function createApp(db, { origin, secure = false, adminUsername, trustProx
       throw new ApiError(403, 'ORIGIN_FORBIDDEN')
     }
     next()
-  }, express.json({ limit: '16kb' }))
+  })
+  app.post('/api/v1/playlists/:id/tracks/batch', express.json({ limit: '256kb' }))
+  app.use('/api/v1', express.json({ limit: '16kb' }))
 
   const { router, authenticate } = authentication(db, { secure, adminUsername })
   app.use('/api/v1/auth', router)

@@ -7,6 +7,36 @@ const maxLists = 50
 const maxTracks = 100
 const listColumns = 'id, name, created_at AS createdAt, updated_at AS updatedAt'
 
+function appendTracks(db, playlistId, userId, inputs) {
+  return transaction(db, () => {
+    const now = Date.now()
+    const { count, nextPosition } = db.prepare(`
+      SELECT COUNT(*) AS count, COALESCE(MAX(position) + 1, 0) AS nextPosition
+      FROM playlist_tracks WHERE playlist_id = ?
+    `).get(playlistId)
+    const find = db.prepare(`
+      SELECT id AS itemId, position, added_at AS addedAt FROM playlist_tracks
+      WHERE playlist_id = ? AND track_id = ?
+    `)
+    const insert = db.prepare(`
+      INSERT INTO playlist_tracks (playlist_id, user_id, track_id, position, added_at)
+      VALUES (?, ?, ?, ?, ?) RETURNING id AS itemId, position, added_at AS addedAt
+    `)
+    let added = 0
+    const items = inputs.map(input => {
+      const track = saveTrack(db, userId, input)
+      const existing = find.get(playlistId, track.trackId)
+      if (existing) return { ...existing, ...track }
+      if (count + added >= maxTracks) throw new ApiError(409, 'TRACK_LIMIT')
+      const item = insert.get(playlistId, userId, track.trackId, nextPosition + added, now)
+      added += 1
+      return { ...item, ...track }
+    })
+    if (added) db.prepare('UPDATE playlists SET updated_at = ? WHERE id = ?').run(now, playlistId)
+    return { items, added }
+  })
+}
+
 export function playlistRoutes(db, authenticate) {
   const router = Router()
   router.use(authenticate)
@@ -71,27 +101,17 @@ export function playlistRoutes(db, authenticate) {
 
   router.post('/:id/tracks', (request, response) => {
     const { playlist, user } = response.locals
-    const now = Date.now()
-    const result = transaction(db, () => {
-      const track = saveTrack(db, user.id, request.body)
-      const existing = db.prepare(`
-        SELECT id AS itemId, position, added_at AS addedAt FROM playlist_tracks
-        WHERE playlist_id = ? AND track_id = ?
-      `).get(playlist.id, track.trackId)
-      if (existing) return { status: 200, item: { ...existing, ...track } }
-      const { count, nextPosition } = db.prepare(`
-        SELECT COUNT(*) AS count, COALESCE(MAX(position) + 1, 0) AS nextPosition
-        FROM playlist_tracks WHERE playlist_id = ?
-      `).get(playlist.id)
-      if (count >= maxTracks) throw new ApiError(409, 'TRACK_LIMIT')
-      const item = db.prepare(`
-        INSERT INTO playlist_tracks (playlist_id, user_id, track_id, position, added_at)
-        VALUES (?, ?, ?, ?, ?) RETURNING id AS itemId, position, added_at AS addedAt
-      `).get(playlist.id, user.id, track.trackId, nextPosition, now)
-      db.prepare('UPDATE playlists SET updated_at = ? WHERE id = ?').run(now, playlist.id)
-      return { status: 201, item: { ...item, ...track } }
-    })
-    response.status(result.status).json(result.item)
+    const { items, added } = appendTracks(db, playlist.id, user.id, [request.body])
+    response.status(added ? 201 : 200).json(items[0])
+  })
+
+  router.post('/:id/tracks/batch', (request, response) => {
+    const { playlist, user } = response.locals
+    const { tracks } = fields(request.body, ['tracks'])
+    if (!Array.isArray(tracks) || tracks.length === 0) throw new ApiError(400, 'INVALID_INPUT')
+    if (tracks.length > maxTracks) throw new ApiError(409, 'TRACK_LIMIT')
+    const { added } = appendTracks(db, playlist.id, user.id, tracks)
+    response.status(added ? 201 : 200).json({ added })
   })
 
   router.delete('/:id/tracks/:itemId', (request, response) => {

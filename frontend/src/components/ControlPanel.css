@@ -15,3 +15,4 @@
 .media-link-discover:active { color: var(--text-h); }
 .control-panel button:disabled { cursor: default; }
 .official-playback.playlist-preview { padding: 0; }
+.link-form:has(.collection-select) { flex-wrap: wrap; }

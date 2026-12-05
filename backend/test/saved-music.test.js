@@ -64,6 +64,31 @@ test('playlist reordering is all-or-nothing, including a mid-update database fai
   assert.deepEqual(await order(), [first])
 })
 
+test('album saves append in order, can be retried, and roll back entirely at capacity', async context => {
+  const { app, db } = fixture(context)
+  const { agent } = await member(app, 'album_owner')
+  const { body: list } = await write(agent, 'post', '/playlists', { name: 'Albums' }).expect(201)
+  const path = `/playlists/${list.id}`
+  const batch = `${path}/tracks/batch`
+  const makeTrack = index => ({
+    url: `https://youtu.be/${String(index).padStart(11, '0')}`,
+    title: '가'.repeat(150),
+    artist: '나'.repeat(120),
+    album: '다'.repeat(120),
+  })
+  const tracks = Array.from({ length: 99 }, (_, index) => makeTrack(index))
+
+  await write(agent, 'post', batch, { tracks: [tracks[0], { ...tracks[1], title: '' }] }).expect(400)
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM tracks').get().count, 0)
+  await write(agent, 'post', batch, { tracks }).expect(201, { added: 99 })
+  await write(agent, 'post', batch, { tracks }).expect(200, { added: 0 })
+  await write(agent, 'post', batch, { tracks: [makeTrack(99), makeTrack(100)] })
+    .expect(409, { error: { code: 'TRACK_LIMIT' } })
+  const result = await agent.get(`/api/v1${path}`).expect(200)
+  assert.deepEqual(result.body.tracks.map(track => track.externalId), tracks.map(track => track.url.split('/').at(-1)))
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM tracks').get().count, 99)
+})
+
 test('playlist and track limits are enforced without leaving stray track records', async context => {
   const { app, db } = fixture(context)
   const { agent, id } = await member(app, 'alice')
