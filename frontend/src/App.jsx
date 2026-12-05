@@ -12,10 +12,17 @@ import { addToQueue, moveQueueItem, platformNames, playbackLabels, queuePlaylist
 import './styles/vinyl-player.css'
 import './components/Collection.css'
 
+const turntablePreference = 'vinyl-wave-turntable'
+
 export default function App() {
   const [screen, setScreen] = useState(() => window.location.pathname === '/admin' ? 'admin' : 'entrance')
   const [arriving, setArriving] = useState(false)
   const [motionPaused, setMotionPaused] = useState(false)
+  const [turntableStyle, setTurntableStyle] = useState(() => {
+    const preset = new URLSearchParams(window.location.search).get('turntable')
+    if (preset === 'c' || preset === 'silver') return preset
+    try { return localStorage.getItem(turntablePreference) === 'c' ? 'c' : 'silver' } catch { return 'silver' }
+  })
   const [user, setUser] = useState(null)
   const [sessionReady, setSessionReady] = useState(false)
   const [notice, setNotice] = useState('')
@@ -172,6 +179,16 @@ export default function App() {
     engine.stop()
   }
 
+  function changeTurntable(style) {
+    setTurntableStyle(style)
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('turntable')) {
+      url.searchParams.set('turntable', style)
+      window.history.replaceState(window.history.state, '', url)
+    }
+    try { localStorage.setItem(turntablePreference, style) } catch { /* The choice still applies for this visit. */ }
+  }
+
   if (screen === 'admin' && !sessionReady) {
     return <main className="cafe"><p className="account-status" role="status">로그인 상태를 확인하는 중…</p></main>
   }
@@ -196,6 +213,7 @@ export default function App() {
         {screen === 'room' && (
           <ListeningRoom
             arriving={arriving}
+            turntableStyle={turntableStyle}
             track={displayedTrack}
             playback={playback}
             queue={queue}
@@ -218,6 +236,8 @@ export default function App() {
         {screen === 'player' && (
           <Player
             playback={playback}
+            turntableStyle={turntableStyle}
+            onChangeTurntable={changeTurntable}
             displayedTrack={displayedTrack}
             queue={queue}
             onSelect={selectTrack}

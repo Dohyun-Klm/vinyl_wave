@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react'
 import './Turntable.css'
 
-export default function Turntable({ track, status = 'idle', position = 0, duration = 0, view = 'detail' }) {
+export default function Turntable({ track, status = 'idle', position = 0, duration = 0, view = 'detail', variant = 'silver' }) {
   const host = useRef(null)
   const activeScene = useRef(null)
   const playback = useRef(null)
   const artworkUrl = track?.artworkUrl
-  const useSilverModel = new URLSearchParams(window.location.search).get('turntable') !== 'c'
+  const useSilverModel = variant === 'silver'
 
   useEffect(() => {
     playback.current = { status, artworkUrl, position, duration }

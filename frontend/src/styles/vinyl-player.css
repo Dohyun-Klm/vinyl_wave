@@ -401,8 +401,8 @@ input::placeholder { color: var(--muted); opacity: 1; }
   background: linear-gradient(90deg, var(--shade), transparent 52%), var(--wood) var(--room-photo) center bottom / cover;
 }
 .player-station { grid-area: deck; min-width: 0; }
-.player-station h1, .player-controls { background: var(--bg); }
-.player-station h1 { padding: .7rem 1rem; border-radius: 4px 4px 0 0; }
+.player-station-heading, .player-controls { background: var(--bg); }
+.player-station-heading { padding: .7rem 1rem; border-radius: 4px 4px 0 0; }
 
 .player-deck {
   padding-inline: .55rem;

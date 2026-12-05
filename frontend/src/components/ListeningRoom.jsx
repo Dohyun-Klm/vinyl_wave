@@ -3,7 +3,7 @@ import PlaybackControls from './PlaybackControls'
 import Turntable from './Turntable'
 
 export default function ListeningRoom({
-  arriving, track, playback, queue, onSelect, onPlay, onPause, onStop, onSeek, onVolume,
+  arriving, turntableStyle, track, playback, queue, onSelect, onPlay, onPause, onStop, onSeek, onVolume,
   motionPaused, onToggleMotion, onOpenShelf, onOpenDeck,
 }) {
   const light = useRef(null)
@@ -35,7 +35,7 @@ export default function ListeningRoom({
         <span className="room-label room-entry-label">음반 선반</span>
       </button>
       <button className="room-deck" type="button" id="deck-entry" disabled={arriving} onClick={onOpenDeck}>
-        <Turntable track={track} status={status} position={position} duration={duration} view="room" />
+        <Turntable variant={turntableStyle} track={track} status={status} position={position} duration={duration} view="room" />
         <span className="room-label room-entry-label">턴테이블</span>
       </button>
       <button className="room-label room-motion-toggle" type="button" disabled={arriving} aria-pressed={motionPaused} onClick={onToggleMotion}>

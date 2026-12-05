@@ -54,7 +54,7 @@ function Queue({ entries, active, onSelect, onMove, onRemove, onOpenShelf }) {
 
 export default function Player({
   playback, displayedTrack, queue, onSelect, onMove, onRemove, onPlay, onPause, onStop,
-  onSeek, onVolume, onOpenShelf, onSaveTrack,
+  onSeek, onVolume, onOpenShelf, onSaveTrack, turntableStyle, onChangeTurntable,
 }) {
   const { track, status, position, duration, notice } = playback
   const active = track && trackKey(track)
@@ -62,8 +62,16 @@ export default function Player({
   return (
     <section className="player-layout" aria-labelledby="player-heading">
       <div className="player-station">
-        <h1 id="player-heading" tabIndex={-1}>턴테이블</h1>
-        <div className="player-deck"><Turntable track={displayedTrack} status={status} position={position} duration={duration} /></div>
+        <div className="player-station-heading collection-heading">
+          <h1 id="player-heading" tabIndex={-1}>턴테이블</h1>
+          <label className="collection-select">LP 외형
+            <select value={turntableStyle} onChange={event => onChangeTurntable(event.target.value)}>
+              <option value="silver">기본 은색</option>
+              <option value="c">C안</option>
+            </select>
+          </label>
+        </div>
+        <div className="player-deck"><Turntable variant={turntableStyle} track={displayedTrack} status={status} position={position} duration={duration} /></div>
         <div className="player-controls">
           <div className="now-playing">
             <Cover className="cover-small" src={displayedTrack?.artworkUrl} alt={displayedTrack?.album || ''} />
