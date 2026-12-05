@@ -34,9 +34,13 @@ h1[tabindex='-1']:focus-visible { outline: none; }
   color: var(--white-paper);
 }
 
-.button-primary:enabled:hover { background: var(--text-h); }
-.button-secondary:enabled:hover, .platform-btn[aria-pressed='false']:hover { background: var(--accent-bg); }
-.button-primary:disabled, .button-secondary:disabled { background: var(--disabled); color: var(--muted); border-color: var(--border); }
+.button-primary:enabled:not([aria-disabled='true']):hover { background: var(--text-h); }
+.button-secondary:enabled:not([aria-disabled='true']):hover, .platform-btn[aria-pressed='false']:hover { background: var(--accent-bg); }
+.button-primary:is(:disabled, [aria-disabled='true']), .button-secondary:is(:disabled, [aria-disabled='true']) {
+  background: var(--disabled);
+  color: var(--muted);
+  border-color: var(--border);
+}
 
 input:not([type='range']) {
   width: 100%;
