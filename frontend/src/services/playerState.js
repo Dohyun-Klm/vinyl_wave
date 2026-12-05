@@ -45,9 +45,9 @@ export function queuePlaylist(queue, tracks, play) {
 
 export function moveQueueItem(queue, index, direction) {
   const destination = index + direction
-  if (!queue[index] || !queue[destination]) return queue
+  if (!direction || !queue[index] || !queue[destination]) return queue
   const reordered = [...queue]
-  reordered[index] = queue[destination]
-  reordered[destination] = queue[index]
+  const [moved] = reordered.splice(index, 1)
+  reordered.splice(destination, 0, moved)
   return reordered
 }

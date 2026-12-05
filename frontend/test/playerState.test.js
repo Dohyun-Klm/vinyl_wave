@@ -27,6 +27,15 @@ test('moving a queue item preserves the other items and ignores missing position
   assert.equal(moveQueueItem(queue, -1, 1), queue)
 })
 
+test('dragging a queue item across several rows keeps the intervening tracks in order', () => {
+  const third = { ...first, externalId: 'two' }
+  const fourth = { ...first, externalId: 'three' }
+  const queue = Object.freeze([first, second, third, fourth])
+  assert.deepEqual(moveQueueItem(queue, 0, 3), [second, third, fourth, first])
+  assert.deepEqual(moveQueueItem(queue, 3, -3), [fourth, first, second, third])
+  assert.equal(moveQueueItem(queue, 1, 0), queue)
+})
+
 test('adding an album preserves the existing queue, opening it puts the album in playing order', () => {
   const saved = { ...first, title: 'Saved title', trackId: 1 }
   const albumTrack = { ...first, title: 'Album title' }
