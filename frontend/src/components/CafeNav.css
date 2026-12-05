@@ -15,7 +15,10 @@
   display: block;
   width: auto;
   height: clamp(2rem, 7vw, 2.75rem);
-  filter: drop-shadow(0 2px 4px var(--depth));
+  padding: .25rem .5rem;
+  border-radius: .25rem;
+  background: var(--white-paper);
+  box-shadow: 0 4px 12px var(--shade);
 }
 .cafe-nav > button, .profile-menu summary {
   border-radius: 2rem;

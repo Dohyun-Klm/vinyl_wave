@@ -3,7 +3,7 @@ import PlaybackControls from './PlaybackControls'
 import Turntable from './Turntable'
 
 export default function ListeningRoom({
-  arriving, turntableStyle, track, playback, queue, onSelect, onPlay, onPause, onStop, onSeek, onVolume,
+  arriving, turntableStyle, track, playback, queue, onSelect, onPlay, onPause, onSeek, onVolume,
   motionPaused, onToggleMotion, onOpenShelf, onOpenDeck,
 }) {
   const light = useRef(null)
@@ -51,7 +51,7 @@ export default function ListeningRoom({
             {status === 'blocked' && <a className="media-link-discover" href="#official-playback">TV에서 재생</a>}
           </div>
           <PlaybackControls playback={playback} queue={queue} onSelect={onSelect}
-            onPlay={onPlay} onPause={onPause} onStop={onStop} onSeek={onSeek} onVolume={onVolume} />
+            onPlay={onPlay} onPause={onPause} onSeek={onSeek} onVolume={onVolume} />
         </section>
       )}
     </section>

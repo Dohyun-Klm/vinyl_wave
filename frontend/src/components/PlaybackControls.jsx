@@ -6,7 +6,6 @@ const icons = {
   next: 'M17 5v14h2V5zM6 5v14l10-7z',
   play: 'M8 5v14l11-7z',
   pause: 'M7 5h3v14H7zm7 0h3v14h-3z',
-  stop: 'M6 6h12v12H6z',
 }
 
 function TransportButton({ id, buttonRef, icon, label, disabled, onClick, primary }) {
@@ -23,7 +22,7 @@ function timeLabel(seconds) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
 }
 
-export default function PlaybackControls({ playback, queue, onSelect, onPlay, onPause, onStop, onSeek, onVolume }) {
+export default function PlaybackControls({ playback, queue, onSelect, onPlay, onPause, onSeek, onVolume }) {
   const playButton = useRef(null)
   const { track, status, position, duration, volume, ready, seekable, removedIndex } = playback
   const terminal = ['error', 'ended', 'stopped'].includes(status)
@@ -54,7 +53,6 @@ export default function PlaybackControls({ playback, queue, onSelect, onPlay, on
           <TransportButton icon="previous" label="이전 곡" disabled={!previous} onClick={() => shift(previous, neighbors.previous === 0)} />
           <TransportButton id="player-open" buttonRef={playButton} icon={pause ? 'pause' : 'play'}
             label={pause ? '일시정지' : '재생'} disabled={!track || starting} onClick={pause ? onPause : onPlay} primary />
-          <TransportButton icon="stop" label="정지" disabled={!track || status === 'stopped'} onClick={onStop} />
           <TransportButton icon="next" label="다음 곡" disabled={!next} onClick={() => shift(next, neighbors.next === queue.length - 1)} />
         </div>
         <label className="player-volume">

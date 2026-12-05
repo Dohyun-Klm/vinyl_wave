@@ -33,7 +33,6 @@ export default function App() {
   const focusTarget = useRef()
   const restoreSession = useRef()
   const { track, frame, status, metadata } = playback
-  const stopped = status === 'stopped'
   const atEntrance = screen === 'entrance' || (screen === 'admin' && !user)
   const playerDock = screen === 'player' ? track?.platform : undefined
   const displayedTrack = track && metadata ? {
@@ -93,10 +92,10 @@ export default function App() {
     const id = focusTarget.current
     if (!id) return
     const target = document.getElementById(id)
-    if (id !== 'player-open') window.scrollTo(0, 0)
+    window.scrollTo(0, 0)
     target?.focus({ preventScroll: true })
     focusTarget.current = null
-  }, [screen, stopped, user])
+  }, [screen, user])
 
   function goTo(next, id) {
     focusTarget.current = id
@@ -174,11 +173,6 @@ export default function App() {
     }
   }
 
-  function stopPlayback() {
-    focusTarget.current = 'player-open'
-    engine.stop()
-  }
-
   function changeTurntable(style) {
     setTurntableStyle(style)
     const url = new URL(window.location.href)
@@ -221,7 +215,6 @@ export default function App() {
             onSelect={selectTrack}
             onPlay={engine.play}
             onPause={engine.pause}
-            onStop={stopPlayback}
             onSeek={engine.seek}
             onVolume={engine.volume}
             motionPaused={motionPaused}
@@ -246,7 +239,6 @@ export default function App() {
             onRemove={item => setQueue(items => items.filter(entry => trackKey(entry) !== trackKey(item)))}
             onPlay={engine.play}
             onPause={engine.pause}
-            onStop={stopPlayback}
             onSeek={engine.seek}
             onVolume={engine.volume}
             onOpenShelf={() => goTo('library', 'library-heading')}

@@ -108,15 +108,15 @@ function Queue({ entries, active, onSelect, onMove, onRemove, onOpenShelf }) {
 }
 
 export default function Player({
-  playback, displayedTrack, queue, onSelect, onMove, onRemove, onPlay, onPause, onStop,
+  playback, displayedTrack, queue, onSelect, onMove, onRemove, onPlay, onPause,
   onSeek, onVolume, onOpenShelf, onSaveTrack, turntableStyle, onChangeTurntable,
 }) {
   const { track, status, position, duration, notice } = playback
   const active = track && trackKey(track)
 
   return (
-    <section className="player-layout" aria-labelledby="player-heading">
-      <div className="player-station">
+    <>
+      <section className="player-station" aria-labelledby="player-heading">
         <div className="player-station-heading collection-heading">
           <h1 id="player-heading" tabIndex={-1}>턴테이블</h1>
           <label className="collection-select">LP 외형
@@ -131,20 +131,20 @@ export default function Player({
           <div className="now-playing">
             <Cover className="cover-small" src={displayedTrack?.artworkUrl} alt={displayedTrack?.album || ''} />
             <div>
-              <h2>{displayedTrack?.title || '선택한 음반 없음'}</h2>
-              {displayedTrack && <p>{displayedTrack.artist || platformNames[displayedTrack.platform]}</p>}
+              <h2 title={displayedTrack?.title}>{displayedTrack?.title || '선택한 음반 없음'}</h2>
+              {displayedTrack && <p title={displayedTrack.artist}>{displayedTrack.artist || platformNames[displayedTrack.platform]}</p>}
+              <p className="playback-status" role="status" title={notice || undefined}>{playbackLabels[status]} {notice}</p>
             </div>
           </div>
-          <p className="playback-status" role="status">{playbackLabels[status]} {notice}</p>
           <PlaybackControls playback={playback} queue={queue} onSelect={onSelect} onPlay={onPlay} onPause={onPause}
-            onStop={onStop} onSeek={onSeek} onVolume={onVolume} />
+            onSeek={onSeek} onVolume={onVolume} />
           <div className="collection-actions">
             {displayedTrack && <button id="player-save" type="button" className="button-secondary" onClick={() => onSaveTrack(displayedTrack)}>곡 저장</button>}
             {playback.frame && <a className="media-link-discover player-hint" href="#official-playback">공식 플레이어 보기</a>}
           </div>
         </div>
-      </div>
+      </section>
       <Queue entries={queue} active={active} onSelect={onSelect} onMove={onMove} onRemove={onRemove} onOpenShelf={onOpenShelf} />
-    </section>
+    </>
   )
 }
