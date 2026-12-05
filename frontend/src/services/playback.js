@@ -14,6 +14,7 @@ export function createPlayback(onChange) {
   let queue = []
   let current
   let generation = 0
+  let suspended = false
 
   function update(changes) {
     if (Object.entries(changes).every(([key, value]) => Object.is(state[key], value))) return
@@ -53,7 +54,7 @@ export function createPlayback(onChange) {
 
   function start(session) {
     if (session.finished || !session.wantsPlay || !session.adapter) return
-    if (!session.visible || session.hidden) {
+    if (suspended || !session.visible || session.hidden) {
       update({ status: 'waiting' })
       return
     }
@@ -116,7 +117,7 @@ export function createPlayback(onChange) {
         if (!session.finished) update({ metadata: data })
         break
       case 'playing':
-        if (session.hidden && state.frame.platform === 'youtube') {
+        if (suspended || (session.hidden && state.frame.platform === 'youtube')) {
           if (!session.finished && !session.pausedByUser) session.wantsPlay = true
           session.adapter?.pause()
           break
@@ -178,6 +179,19 @@ export function createPlayback(onChange) {
   return {
     receive,
     setQueue(items) { queue = items },
+    setSuspended(value) {
+      if (suspended === value) return
+      suspended = value
+      if (!current || current.finished) return
+      if (!value) {
+        start(current)
+      } else if (!current.pausedByUser && ['playing', 'buffering', 'waiting', 'ready', 'loading'].includes(state.status)) {
+        current.wantsPlay = true
+        clearTimeout(current.timer)
+        current.adapter?.pause()
+        update({ status: 'waiting' })
+      }
+    },
     select(track) {
       if (current?.key === trackKey(track)) play()
       else open(track)

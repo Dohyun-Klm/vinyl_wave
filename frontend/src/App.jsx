@@ -27,6 +27,7 @@ export default function App() {
   const restoreSession = useRef()
   const { track, frame, status, metadata } = playback
   const stopped = status === 'stopped'
+  const atEntrance = screen === 'entrance' || (screen === 'admin' && !user)
   const dockYouTube = track?.platform === 'youtube' && screen === 'player'
   const displayedTrack = track && metadata ? {
     ...track,
@@ -36,6 +37,7 @@ export default function App() {
   } : track
 
   useLayoutEffect(() => { engine.setQueue(queue) }, [engine, queue])
+  useLayoutEffect(() => { engine.setSuspended(atEntrance) }, [engine, atEntrance])
   useEffect(() => engine.dispose, [engine])
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export default function App() {
     focusTarget.current = id
     if (next === 'admin' && window.location.pathname !== '/admin') window.history.pushState(null, '', '/admin')
     if (next !== 'admin' && window.location.pathname === '/admin') window.history.pushState(null, '', '/')
-    setArriving(screen === 'entrance' && next === 'room' && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    setArriving(screen === 'entrance' && next === 'room' && !frame && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     setScreen(next)
   }
 
@@ -173,27 +175,24 @@ export default function App() {
   if (screen === 'admin' && !sessionReady) {
     return <main className="cafe"><p className="account-status" role="status">로그인 상태를 확인하는 중…</p></main>
   }
-  if (screen === 'entrance' || (screen === 'admin' && !user)) {
-    return <Entrance onEnter={enter} notice={notice || (screen === 'admin' ? '관리자 계정으로 로그인해 주세요.' : '')}
-      onBrowse={() => { setSaveDraft(null); enter(null) }} />
-  }
-
   return (
-    <div className="cafe" data-arriving={arriving}>
+    <div className={atEntrance ? undefined : 'cafe'} data-arriving={arriving}>
+      {atEntrance && <Entrance onEnter={enter} notice={notice || (screen === 'admin' ? '관리자 계정으로 로그인해 주세요.' : '')}
+        onBrowse={() => { setSaveDraft(null); enter(null) }} />}
       {arriving && (
         <div className="cafe-arrival" aria-hidden="true" onAnimationEnd={event => {
           if (event.target === event.currentTarget && event.animationName === 'clear-doorway') setArriving(false)
         }} />
       )}
-      <Header
+      {!atEntrance && <Header
         user={user}
         screen={screen}
         arriving={arriving}
         onBack={() => goTo('room', screen === 'library' ? 'shelf-entry' : 'deck-entry')}
         onExit={exit}
         onOpenAdmin={() => goTo('admin', 'admin-heading')}
-      />
-      <main className="cafe-main" data-screen={screen} data-youtube-dock={dockYouTube || undefined}>
+      />}
+      <main className="cafe-main" hidden={atEntrance} data-screen={atEntrance ? undefined : screen} data-youtube-dock={dockYouTube || undefined}>
         {screen === 'room' && (
           <ListeningRoom
             arriving={arriving}
@@ -233,7 +232,7 @@ export default function App() {
             onSaveTrack={saveTrack}
           />
         )}
-        {screen === 'admin' && <Admin permitted={user.role === 'admin'} />}
+        {screen === 'admin' && user && <Admin permitted={user.role === 'admin'} />}
         {track && (
           <section id="official-playback" className="official-playback" aria-labelledby="official-title" tabIndex={-1}>
             <h2 id="official-title" className={screen === 'room' ? 'visually-hidden' : undefined}>{platformNames[track.platform]} 플레이어</h2>

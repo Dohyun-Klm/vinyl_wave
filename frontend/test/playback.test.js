@@ -53,6 +53,32 @@ test('starts only after the current frame is visible and reacts to real playback
   assert.deepEqual(f.calls, [['play'], ['seek', 30], ['volume', 35], ['pause']])
 })
 
+test('suspending for sign-in pauses the same player and preserves its position and volume', context => {
+  const f = fixture(context)
+  f.engine.select(first)
+  f.ready()
+  f.event('visible', true)
+  f.event('playing')
+  f.event('sample', { position: 14, duration: 60, volume: 35 })
+  const frame = f.state.frame
+  f.engine.setSuspended(true)
+  f.event('visible', false)
+  f.event('paused')
+  f.engine.setSuspended(false)
+  assert.deepEqual(f.calls, [['play'], ['pause']])
+  f.event('visible', true)
+  f.event('playing')
+  assert.deepEqual(f.calls, [['play'], ['pause'], ['play']])
+  assert.equal(f.state.frame, frame)
+  assert.equal(f.state.position, 14)
+  assert.equal(f.state.volume, 35)
+  f.engine.pause()
+  f.event('paused')
+  f.engine.setSuspended(true)
+  f.engine.setSuspended(false)
+  assert.deepEqual(f.calls.at(-1), ['pause'])
+})
+
 test('late callbacks cannot change the current generation after a fast platform switch or stop', context => {
   const f = fixture(context)
   f.engine.select(first)
