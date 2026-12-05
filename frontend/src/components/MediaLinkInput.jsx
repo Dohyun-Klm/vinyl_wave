@@ -26,8 +26,13 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
   const [loading, setLoading] = useState(null);
   const [readError, setReadError] = useState('');
   const [tracks, setTracks] = useState([]);
+  const [linkTarget, setLinkTarget] = useState('playlist');
   const request = useRef(null);
   const link = linkTypes[platform];
+  const source = getMediaSource(input);
+  const playlistSource = link.id === 'youtube' && source?.platform === 'youtube' && source.kind === 'track'
+    ? getMediaSource(input, { preferPlaylist: true }) : null;
+  const hasBoth = playlistSource?.kind === 'playlist';
 
   useEffect(() => () => request.current?.controller.abort(), []);
 
@@ -65,8 +70,8 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
   function handleSubmit(event) {
     event.preventDefault();
     if (request.current) return;
-    const source = getMediaSource(input);
-    const matchesPlatform = source?.platform === link.id;
+    const selected = hasBoth && linkTarget === 'playlist' ? playlistSource : source;
+    const matchesPlatform = selected?.platform === link.id;
     setAdded(false);
     setInvalid(!matchesPlatform);
     setReadError('');
@@ -74,17 +79,17 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
     if (!matchesPlatform) return;
 
     const action = event.nativeEvent.submitter?.value;
-    if (source.platform === 'youtube' && source.kind === 'playlist') {
-      const frame = { id: 'playlist-import', platform: source.platform, url: source.sourceUrl };
+    if (selected.platform === 'youtube' && selected.kind === 'playlist') {
+      const frame = { id: 'playlist-import', platform: selected.platform, url: selected.sourceUrl };
       request.current = { controller: new AbortController(), frame, action };
       setLoading(frame);
       return;
     }
 
-    const slug = source.sourceUrl.split('/').at(-1).replaceAll('-', ' ');
-    const type = source.kind === 'playlist' ? '재생목록' : '영상';
-    const title = source.platform === 'soundcloud' ? slug : `YouTube ${type} (${source.externalId})`;
-    const track = { ...source, title, linkOnly: true };
+    const slug = selected.sourceUrl.split('/').at(-1).replaceAll('-', ' ');
+    const type = selected.kind === 'playlist' ? '재생목록' : '영상';
+    const title = selected.platform === 'soundcloud' ? slug : `YouTube ${type} (${selected.externalId})`;
+    const track = { ...selected, title, linkOnly: true };
     if (action === 'enqueue') {
       onEnqueue(track);
       setAdded(true);
@@ -111,12 +116,24 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
           onChange={(event) => {
             cancelImport();
             setInput(event.target.value);
+            setLinkTarget('playlist');
             setInvalid(false);
             setAdded(false);
             setReadError('');
             setTracks([]);
           }}
         />
+        {hasBoth && <label className="collection-select">가져올 범위
+          <select value={linkTarget} disabled={Boolean(loading)} onChange={event => {
+            setLinkTarget(event.target.value);
+            setAdded(false);
+            setReadError('');
+            setTracks([]);
+          }}>
+            <option value="playlist">앨범·재생목록 전체</option>
+            <option value="track">이 곡만</option>
+          </select>
+        </label>}
         <div className="link-actions">
           <button className="button-primary" type="submit" aria-disabled={Boolean(loading) || undefined}>열기</button>
           <button className="button-secondary" type="submit" value="enqueue" aria-disabled={Boolean(loading) || undefined}>대기열에 추가</button>
