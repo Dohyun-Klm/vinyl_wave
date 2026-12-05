@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createPlayback, initialPlayback } from '../src/services/playback.js'
+import { queueNeighbors } from '../src/services/playerState.js'
 
 const first = { platform: 'youtube', externalId: 'first', title: 'First' }
 const second = { platform: 'soundcloud', externalId: 'second', title: 'Second' }
@@ -97,6 +98,23 @@ test('late callbacks cannot change the current generation after a fast platform 
   f.event('ready', {}, thirdId)
   assert.equal(f.state.status, 'stopped')
   assert.equal(f.state.frame, null)
+})
+
+test('removing a playing track keeps its position for manual and automatic navigation', context => {
+  const f = fixture(context)
+  f.engine.select(second)
+  f.event('playing')
+  const remaining = [first, third]
+  f.queue(remaining)
+  const { previous, next } = queueNeighbors(remaining, f.state.track, f.state.removedIndex)
+  assert.equal(remaining[previous], first)
+  assert.equal(remaining[next], third)
+  f.event('ended')
+  assert.equal(f.state.track, third)
+  f.event('playing')
+  f.queue([first])
+  f.event('ended')
+  assert.equal(f.state.status, 'ended')
 })
 
 test('ended uses the latest queue and consecutive errors never revisit played tracks', context => {

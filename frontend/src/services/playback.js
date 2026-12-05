@@ -1,8 +1,8 @@
-import { trackKey } from './playerState.js'
+import { queueNeighbors, trackKey } from './playerState.js'
 
 export const initialPlayback = {
   track: null, frame: null, status: 'idle', ready: false, seekable: false,
-  position: 0, duration: 0, volume: null, metadata: null, notice: '',
+  position: 0, duration: 0, volume: null, metadata: null, notice: '', removedIndex: null,
 }
 
 function bounded(value, max) {
@@ -32,8 +32,10 @@ export function createPlayback(onChange) {
   function open(track, visited = new Set(), notice = '') {
     release()
     const frame = { id: ++generation, platform: track.platform, url: track.sourceUrl }
-    current = { id: frame.id, key: trackKey(track), visited, wantsPlay: true }
-    update({ ...initialPlayback, volume: state.volume, track, frame, status: 'loading', notice })
+    const key = trackKey(track)
+    const removedIndex = state.track && trackKey(state.track) === key ? state.removedIndex : null
+    current = { id: frame.id, key, visited, wantsPlay: true }
+    update({ ...initialPlayback, volume: state.volume, track, frame, status: 'loading', notice, removedIndex })
   }
 
   function advance(session, error) {
@@ -41,8 +43,8 @@ export function createPlayback(onChange) {
     session.finished = true
     clearTimeout(session.timer)
     session.visited.add(session.key)
-    const index = queue.findIndex(track => trackKey(track) === session.key)
-    const next = queue.slice(index + 1).find(track => !session.visited.has(trackKey(track)))
+    const { next: start } = queueNeighbors(queue, state.track, state.removedIndex)
+    const next = queue.slice(start).find(track => !session.visited.has(trackKey(track)))
     if (next) {
       open(next, session.visited, error ? `${state.track.title}을(를) 건너뛰었어요. ${error}` : '')
     } else if (error) {
@@ -178,7 +180,21 @@ export function createPlayback(onChange) {
 
   return {
     receive,
-    setQueue(items) { queue = items },
+    setQueue(items) {
+      const key = state.track && trackKey(state.track)
+      if (key && !items.some(item => trackKey(item) === key)) {
+        const index = queue.findIndex(item => trackKey(item) === key)
+        const next = index >= 0 ? index + 1 : state.removedIndex
+        if (index >= 0 || state.removedIndex !== null) {
+          const positions = new Map(items.map((item, i) => [trackKey(item), i]))
+          const successor = queue.slice(next).find(item => positions.has(trackKey(item)))
+          const removedIndex = successor ? positions.get(trackKey(successor))
+            : queue.slice(0, index >= 0 ? index : next).filter(item => positions.has(trackKey(item))).length
+          update({ removedIndex })
+        }
+      } else update({ removedIndex: null })
+      queue = items
+    },
     setSuspended(value) {
       if (suspended === value) return
       suspended = value
@@ -209,7 +225,7 @@ export function createPlayback(onChange) {
     },
     stop() {
       release()
-      update({ ...initialPlayback, track: state.track, volume: state.volume, status: 'stopped' })
+      update({ ...initialPlayback, track: state.track, volume: state.volume, removedIndex: state.removedIndex, status: 'stopped' })
     },
     reset() {
       release()

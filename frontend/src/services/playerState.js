@@ -19,6 +19,12 @@ export function trackKey(track) {
   return `${track.platform}:${track.externalId}`
 }
 
+export function queueNeighbors(queue, track, removedIndex) {
+  const index = track ? queue.findIndex(item => trackKey(item) === trackKey(track)) : -1
+  const gap = removedIndex ?? 0
+  return { previous: (index === -1 ? gap : index) - 1, next: index === -1 ? gap : index + 1 }
+}
+
 export function addToQueue(queue, track) {
   const index = queue.findIndex(item => trackKey(item) === trackKey(track))
   if (index === -1) return [...queue, track]
