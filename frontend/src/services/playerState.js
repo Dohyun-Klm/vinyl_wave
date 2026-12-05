@@ -26,6 +26,17 @@ export function addToQueue(queue, track) {
   return queue
 }
 
+export function queuePlaylist(queue, tracks, play) {
+  const entries = new Map(queue.map(track => [trackKey(track), track]))
+  for (const track of tracks) {
+    const key = trackKey(track)
+    const previous = entries.get(key)
+    if (play) entries.delete(key)
+    entries.set(key, !previous || (previous.linkOnly && !track.linkOnly) ? track : previous)
+  }
+  return [...entries.values()]
+}
+
 export function moveQueueItem(queue, index, direction) {
   const destination = index + direction
   if (!queue[index] || !queue[destination]) return queue

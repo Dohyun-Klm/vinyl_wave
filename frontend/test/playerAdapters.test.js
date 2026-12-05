@@ -26,6 +26,25 @@ test('YouTube playlist videos advance the app only at the confirmed last video',
   assert.deepEqual(signals, ['buffering', 'playlist-unknown', 'ended'])
 })
 
+test('imports YouTube playlist IDs once without starting playback', () => {
+  let handlers
+  const signals = []
+  const target = { getPlaylist: () => [] }
+  const disconnect = connectYouTube({
+    Player: class {
+      constructor(_iframe, { events }) { handlers = events }
+      destroy() {}
+    },
+  }, null, true, (...signal) => signals.push(signal), true)
+
+  handlers.onReady({ target })
+  target.getPlaylist = () => ['first', 'second']
+  handlers.onError({ target, data: 101 })
+  handlers.onStateChange({ target })
+  disconnect()
+  assert.deepEqual(signals, [['playlist', ['first', 'second']]])
+})
+
 test('SoundCloud playlists advance the app only after their confirmed last sound', () => {
   const listeners = new Map()
   const signals = []

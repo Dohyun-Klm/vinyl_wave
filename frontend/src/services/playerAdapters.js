@@ -63,19 +63,34 @@ function loadSdk(platform) {
   return promise
 }
 
-export function connectYouTube(YT, iframe, playlist, emit) {
+export function connectYouTube(YT, iframe, playlist, emit, readPlaylist = false) {
   let connected = true
   let timer
+  let playlistRead = false
   const publish = player => emit('sample', {
     position: player.getCurrentTime(),
     duration: player.getDuration(),
     volume: player.isMuted() ? 0 : player.getVolume(),
   })
 
+  function publishPlaylist(player) {
+    if (playlistRead) return true
+    const ids = player.getPlaylist()
+    if (!ids?.length) return false
+    playlistRead = true
+    clearInterval(timer)
+    emit('playlist', ids)
+    return true
+  }
+
   const player = new YT.Player(iframe, {
     events: {
       onReady({ target }) {
         if (!connected || timer) return
+        if (readPlaylist) {
+          if (!publishPlaylist(target)) timer = setInterval(() => publishPlaylist(target), 250)
+          return
+        }
         emit('ready', {
           play: () => target.playVideo(),
           pause: () => target.pauseVideo(),
@@ -89,6 +104,10 @@ export function connectYouTube(YT, iframe, playlist, emit) {
         timer = setInterval(() => publish(target), 500)
       },
       onStateChange({ data, target }) {
+        if (readPlaylist) {
+          if (connected) publishPlaylist(target)
+          return
+        }
         if (connected && youtubeStates[data]) {
           if (timer) publish(target)
           if (data === 0 && playlist) {
@@ -106,10 +125,13 @@ export function connectYouTube(YT, iframe, playlist, emit) {
         }
       },
       onAutoplayBlocked: () => emit('blocked'),
-      onError: ({ data }) => emit('error', {
-        message: youtubeErrors[data] || 'YouTube 플레이어에서 오류가 발생했어요.',
-        skip: data !== 153,
-      }),
+      onError({ data, target }) {
+        if (!connected || (readPlaylist && publishPlaylist(target))) return
+        emit('error', {
+          message: youtubeErrors[data] || 'YouTube 플레이어에서 오류가 발생했어요.',
+          skip: data !== 153,
+        })
+      },
     },
   })
 
@@ -208,7 +230,7 @@ export function connectSoundCloud(widget, events, playlist, emit) {
   }
 }
 
-export function connectOfficialPlayer(platform, iframe, playlist, onEvent) {
+export function connectOfficialPlayer(platform, iframe, playlist, onEvent, readPlaylist = false) {
   let connected = true
   let disconnect
   const emit = (event, payload) => {
@@ -217,7 +239,7 @@ export function connectOfficialPlayer(platform, iframe, playlist, onEvent) {
   loadSdk(platform).then(sdk => {
     if (!connected) return
     disconnect = platform === 'youtube'
-      ? connectYouTube(sdk, iframe, playlist, emit)
+      ? connectYouTube(sdk, iframe, playlist, emit, readPlaylist)
       : connectSoundCloud(sdk.Widget(iframe), sdk.Widget.Events, playlist, emit)
   }).catch(() => emit('connection'))
   return () => {

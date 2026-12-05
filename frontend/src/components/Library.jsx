@@ -69,7 +69,7 @@ function SearchResults({ scope, query, refreshKey, trackActions, canPublish = fa
 }
 
 export default function Library({
-  user, track, queueCount, onSelect, onEnqueue, onSaveTrack, saveDraft, onCloseSave, onPlayCollection,
+  user, track, queueCount, onSelect, onEnqueue, onSaveTrack, saveDraft, onCloseSave, onPlayCollection, onImportPlaylist,
 }) {
   const [scope, setScope] = useState(saveDraft && user ? 'mine' : 'shared')
   const [collection, setCollection] = useState('search')
@@ -77,7 +77,7 @@ export default function Library({
   const [refreshKey, setRefreshKey] = useState(0)
   const playlists = useApiResource(user ? '/playlists' : null)
   const favorites = useApiResource(user ? '/favorites' : null)
-  const linkPanel = <ControlPanel onSelect={onSelect} onEnqueue={onEnqueue} onSave={onSaveTrack} />
+  const linkPanel = <ControlPanel onSelect={onSelect} onEnqueue={onEnqueue} onSave={onSaveTrack} onImportPlaylist={onImportPlaylist} />
   const trackActions = { onSelect, onEnqueue, onSave: onSaveTrack, favorites: favorites.data }
 
   function submitSearch(event) {

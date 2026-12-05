@@ -8,7 +8,7 @@ import OfficialPlayer from './components/OfficialPlayer'
 import Admin from './components/Admin'
 import { advanceSession, apiRequest, sessionExpiredEvent } from './services/api'
 import { createPlayback, initialPlayback } from './services/playback'
-import { addToQueue, moveQueueItem, platformNames, playbackLabels, trackKey } from './services/playerState'
+import { addToQueue, moveQueueItem, platformNames, playbackLabels, queuePlaylist, trackKey } from './services/playerState'
 import './styles/vinyl-player.css'
 import './components/Collection.css'
 
@@ -133,6 +133,21 @@ export default function App() {
     goTo('room', 'room-heading')
   }
 
+  function importPlaylist(tracks, play) {
+    if (!play) {
+      setQueue(items => queuePlaylist(items, tracks, false))
+      tracks.forEach(engine.upgrade)
+      return
+    }
+    const next = queuePlaylist(queue, tracks, true)
+    const first = next.find(item => trackKey(item) === trackKey(tracks[0]))
+    setQueue(next)
+    engine.setQueue(next)
+    engine.upgrade(first)
+    engine.select(first)
+    goTo('room', 'room-heading')
+  }
+
   function playCollection(tracks) {
     setQueue(tracks)
     engine.setQueue(tracks)
@@ -193,7 +208,7 @@ export default function App() {
           />
         )}
         {screen === 'library' && (
-          <Library user={user} track={displayedTrack} queueCount={queue.length} onSelect={openFromLibrary} onEnqueue={enqueue}
+          <Library user={user} track={displayedTrack} queueCount={queue.length} onSelect={openFromLibrary} onEnqueue={enqueue} onImportPlaylist={importPlaylist}
             saveDraft={saveDraft} onSaveTrack={saveTrack} onCloseSave={() => setSaveDraft(null)} onPlayCollection={playCollection} />
         )}
         {screen === 'player' && (
