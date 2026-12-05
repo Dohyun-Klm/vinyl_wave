@@ -343,6 +343,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
   padding-top: var(--cafe-overlay-height);
   background: var(--wood) var(--room-photo) center top / cover no-repeat;
 }
+.cafe-main[data-screen='library'] > .official-playback,
 .cafe-main[data-screen='admin'] > .admin-page { background: var(--bg); }
 
 .library {
@@ -351,6 +352,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   border-bottom: 1px solid var(--border);
+  background: var(--bg);
 }
 
 .library-feature { margin: 0; min-width: 0; border-right: 1px solid var(--border); }
