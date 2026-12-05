@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
+import PlaybackControls from './PlaybackControls'
 import Turntable from './Turntable'
 
 export default function ListeningRoom({
-  arriving, track, status, position, duration, hasPlayer, motionPaused, onToggleMotion, onOpenShelf, onOpenDeck,
+  arriving, track, playback, queue, onSelect, onPlay, onPause, onSeek, onVolume,
+  motionPaused, onToggleMotion, onOpenShelf, onOpenDeck,
 }) {
   const light = useRef(null)
   const [inView, setInView] = useState(false)
+  const { status, position, duration, frame } = playback
 
   useEffect(() => {
     let visible = false
@@ -23,26 +26,35 @@ export default function ListeningRoom({
   }, [])
 
   return (
-    <section className="listening-room" aria-labelledby="room-heading">
-      <div className="room-ambience" aria-hidden="true">
-        <div className="room-window-light" ref={light} data-moving={inView && !motionPaused && !arriving} />
-      </div>
-      <h1 className="visually-hidden" id="room-heading" tabIndex={-1}>감상석</h1>
-      <button className="room-shelf" type="button" id="shelf-entry" disabled={arriving} onClick={onOpenShelf}>
-        <span className="room-label room-entry-label">음반 선반</span>
-      </button>
-      <button className="room-deck" type="button" id="deck-entry" disabled={arriving} onClick={onOpenDeck}>
-        <Turntable track={track} status={status} position={position} duration={duration} view="room" />
-        <span className="room-label room-entry-label">턴테이블</span>
-      </button>
-      {track && (
-        <a className="room-label room-player-link" href="#official-playback">
-          {status === 'waiting' ? '공식 플레이어에서 재생' : hasPlayer ? '공식 플레이어 보기' : '현재 곡'}
-        </a>
+    <>
+      <section className="listening-room" aria-labelledby="room-heading">
+        <div className="room-ambience" aria-hidden="true">
+          <div className="room-window-light" ref={light} data-moving={inView && !motionPaused && !arriving} />
+        </div>
+        <h1 className="visually-hidden" id="room-heading" tabIndex={-1}>감상석</h1>
+        <button className="room-shelf" type="button" id="shelf-entry" disabled={arriving} onClick={onOpenShelf}>
+          <span className="room-label room-entry-label">음반 선반</span>
+        </button>
+        <button className="room-deck" type="button" id="deck-entry" disabled={arriving} onClick={onOpenDeck}>
+          <Turntable track={track} status={status} position={position} duration={duration} view="room" />
+          <span className="room-label room-entry-label">턴테이블</span>
+        </button>
+        <button className="room-label room-motion-toggle" type="button" disabled={arriving} aria-pressed={motionPaused} onClick={onToggleMotion}>
+          배경 움직임 멈춤
+        </button>
+      </section>
+      {track && !arriving && (
+        <section className="room-quick-player" aria-label="감상석 재생 조작">
+          <div className="room-playing">
+            <strong title={track.title} aria-live="polite">{track.title}</strong>
+            <a className="media-link-discover" href="#official-playback">
+              {status === 'waiting' ? '공식 플레이어에서 재생' : frame ? '공식 플레이어 보기' : '현재 곡'}
+            </a>
+          </div>
+          <PlaybackControls compact playback={playback} queue={queue} onSelect={onSelect}
+            onPlay={onPlay} onPause={onPause} onSeek={onSeek} onVolume={onVolume} />
+        </section>
       )}
-      <button className="room-label room-motion-toggle" type="button" disabled={arriving} aria-pressed={motionPaused} onClick={onToggleMotion}>
-        배경 움직임 멈춤
-      </button>
-    </section>
+    </>
   )
 }

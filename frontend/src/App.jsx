@@ -197,10 +197,13 @@ export default function App() {
           <ListeningRoom
             arriving={arriving}
             track={displayedTrack}
-            status={status}
-            position={playback.position}
-            duration={playback.duration}
-            hasPlayer={Boolean(frame)}
+            playback={playback}
+            queue={queue}
+            onSelect={selectTrack}
+            onPlay={engine.play}
+            onPause={engine.pause}
+            onSeek={engine.seek}
+            onVolume={engine.volume}
             motionPaused={motionPaused}
             onToggleMotion={() => setMotionPaused(paused => !paused)}
             onOpenShelf={() => goTo('library', 'library-heading')}
