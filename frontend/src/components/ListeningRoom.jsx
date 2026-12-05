@@ -50,7 +50,7 @@ export default function ListeningRoom({
             )}
             {status === 'blocked' && <a className="media-link-discover" href="#official-playback">TV에서 재생</a>}
           </div>
-          <PlaybackControls compact playback={playback} queue={queue} onSelect={onSelect}
+          <PlaybackControls playback={playback} queue={queue} onSelect={onSelect}
             onPlay={onPlay} onPause={onPause} onStop={onStop} onSeek={onSeek} onVolume={onVolume} />
         </section>
       )}
