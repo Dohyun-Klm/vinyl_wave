@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { apiRequest } from '../services/api'
-import './Header.css'
+import './CafeNav.css'
 
-export default function Header({ user, screen, arriving, onBack, onExit, onOpenAdmin }) {
+export default function CafeNav({ user, screen, arriving, onBack, onExit, onOpenAdmin }) {
   const [error, setError] = useState(false)
   const [pending, setPending] = useState(false)
 
@@ -24,8 +24,7 @@ export default function Header({ user, screen, arriving, onBack, onExit, onOpenA
   }
 
   return (
-    <header className="cafe-header" inert={arriving}>
-      <strong className="cafe-wordmark">Vinyl Wave</strong>
+    <nav className="cafe-nav" aria-label="카페 이동" inert={arriving}>
       {screen !== 'room' && (
         <button type="button" className="button-secondary cafe-back" onClick={onBack}>
           <span aria-hidden="true">‹</span> 감상석
@@ -49,6 +48,6 @@ export default function Header({ user, screen, arriving, onBack, onExit, onOpenA
       ) : (
         <button type="button" className="button-secondary cafe-exit" onClick={leave}>입구로</button>
       )}
-    </header>
+    </nav>
   )
 }

@@ -1,0 +1,53 @@
+/* Hallmark · C안 오크 레코드숍 · 배경 위 탐색 */
+/* 검토: 사진 위에서 개별 이동 버튼의 읽기 쉬운 대비를 유지한다. */
+.cafe-nav {
+  position: absolute;
+  z-index: 3;
+  inset: var(--cafe-controls-top) var(--cafe-controls-inset) auto auto;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.cafe-logo {
+  position: absolute;
+  z-index: 2;
+  inset: var(--cafe-controls-top) auto auto var(--cafe-controls-inset);
+  display: block;
+  width: auto;
+  height: clamp(2rem, 7vw, 2.75rem);
+  filter: drop-shadow(0 2px 4px var(--depth));
+}
+.cafe-nav > button, .profile-menu summary {
+  border-radius: 2rem;
+  background: var(--white-paper);
+  box-shadow: 0 4px 12px var(--shade);
+}
+.cafe-back, .cafe-exit, .profile-menu { font-size: .9rem; }
+.profile-menu { position: relative; }
+.profile-menu summary {
+  min-height: 44px;
+  max-width: min(11rem, 27vw);
+  padding: .62rem .65rem;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  color: var(--text-h);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-menu summary:hover { background: var(--accent-bg); }
+.profile-menu > div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + .3rem);
+  display: grid;
+  gap: .4rem;
+  width: max-content;
+  max-width: 12rem;
+  padding: .4rem;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  box-shadow: 0 5px 16px var(--shade);
+}
+.profile-menu p { margin: 0; }

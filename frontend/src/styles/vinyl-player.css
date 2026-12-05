@@ -103,6 +103,10 @@ input::placeholder { color: var(--muted); opacity: 1; }
 
 .cafe {
   --room-photo: url('/scenes/oak-room.webp');
+  --cafe-controls-top: clamp(.5rem, 1.4vw, 1rem);
+  --cafe-controls-inset: clamp(.75rem, 2vw, 1.75rem);
+  --cafe-overlay-height: calc(44px + 2 * var(--cafe-controls-top));
+  position: relative;
   width: min(100%, 112rem);
   margin-inline: auto;
 }
@@ -110,7 +114,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .cafe-main[data-screen='room'] {
   position: relative;
   container-type: inline-size;
-  --room-height: clamp(29rem, calc(100svh - 4rem), 58rem);
+  --room-height: clamp(29rem, 100dvh, 58rem);
   --room-tv-min-top: 2.5rem;
   /* Match the black opening in oak-room-tv.webp (1672×941, x=770–1241, y=179–430). */
   --room-image-width: max(100cqw, calc(var(--room-height) * 1672 / 941), 1330px);
@@ -223,7 +227,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 
 .cafe[data-arriving='true'] .listening-room { overflow: visible; }
 
-.cafe[data-arriving='true'] .cafe-header,
+.cafe[data-arriving='true'] :is(.cafe-nav, .cafe-logo),
 .cafe[data-arriving='true'] :is(.room-shelf, .room-motion-toggle) {
   animation: reveal-room-controls var(--arrival-time) linear both;
 }
@@ -260,7 +264,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 }
 
 .room-shelf {
-  top: 9%;
+  top: max(9%, var(--cafe-overlay-height));
   left: max(76%, calc(var(--room-image-x) + var(--tv-art-left) + var(--tv-art-width)));
   right: 7%;
   height: 44%;
@@ -322,8 +326,8 @@ input::placeholder { color: var(--muted); opacity: 1; }
 }
 .room-motion-toggle {
   position: absolute;
-  left: clamp(.85rem, 3%, 2.5rem);
-  top: 1rem;
+  left: var(--cafe-controls-inset);
+  top: var(--cafe-overlay-height);
   padding-inline: .8rem;
   font-size: .79rem;
 }
@@ -333,6 +337,13 @@ input::placeholder { color: var(--muted); opacity: 1; }
   color: var(--white-paper);
 }
 .room-motion-toggle:focus-visible { outline-color: var(--white-paper); }
+
+.cafe-main:is([data-screen='library'], [data-screen='admin']) {
+  min-height: 100dvh;
+  padding-top: var(--cafe-overlay-height);
+  background: var(--wood) var(--room-photo) center top / cover no-repeat;
+}
+.cafe-main[data-screen='admin'] > .admin-page { background: var(--bg); }
 
 .library, .player-layout {
   width: min(100%, 91rem);
@@ -598,7 +609,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
   .link-form { flex-wrap: wrap; }
   .link-form input { flex-basis: 100%; }
   .cafe-main[data-screen='room'] { --room-tv-min-top: 4.5rem; }
-  .room-shelf { top: .5rem; right: .5rem; left: auto; height: auto; padding: .45rem; }
+  .room-shelf { top: var(--cafe-overlay-height); right: .5rem; left: auto; height: auto; padding: .45rem; }
 }
 
 @media (max-width: 62rem) {
@@ -623,7 +634,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 }
 
 @media (max-width: 46rem) {
-  .cafe-main[data-screen='room'] { --room-height: clamp(33rem, calc(100svh - 4rem), 50rem); }
+  .cafe-main[data-screen='room'] { --room-height: clamp(29rem, 100dvh, 58rem); }
   .room-deck { width: min(96%, 32rem); }
   .room-deck .room-label { right: .6rem; bottom: .35rem; }
   .library { display: flex; flex-direction: column-reverse; }
@@ -659,7 +670,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .cafe-arrival { visibility: hidden; animation-duration: 1ms; }
   .cafe-arrival::after, .cafe[data-arriving='true'] .cafe-main,
-  .cafe[data-arriving='true'] .cafe-header,
+  .cafe[data-arriving='true'] :is(.cafe-nav, .cafe-logo),
   .cafe[data-arriving='true'] :is(.room-shelf, .room-motion-toggle) { animation: none; }
   .room-deck { transition: none; }
   .room-window-light, .room-motion-toggle { display: none; }

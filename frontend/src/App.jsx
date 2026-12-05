@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import Header from './components/Header'
+import CafeNav from './components/CafeNav'
 import Entrance from './components/Entrance'
 import ListeningRoom from './components/ListeningRoom'
 import Library from './components/Library'
@@ -201,11 +201,12 @@ export default function App() {
           if (event.target === event.currentTarget && event.animationName === 'clear-doorway') setArriving(false)
         }} />
       )}
-      {!atEntrance && <Header
+      {!atEntrance && <img className="cafe-logo" src="/vinyl_wave_logo.png" alt="Vinyl Wave" width="1259" height="473" />}
+      {!atEntrance && <CafeNav
         user={user}
         screen={screen}
         arriving={arriving}
-        onBack={() => goTo('room', screen === 'library' ? 'shelf-entry' : 'deck-entry')}
+        onBack={() => goTo('room', screen === 'library' ? 'shelf-entry' : screen === 'player' ? 'deck-entry' : 'room-heading')}
         onExit={exit}
         onOpenAdmin={() => goTo('admin', 'admin-heading')}
       />}
