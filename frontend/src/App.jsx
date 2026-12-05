@@ -27,7 +27,7 @@ export default function App() {
   const restoreSession = useRef()
   const { track, frame, status, metadata } = playback
   const stopped = status === 'stopped'
-  const dockYouTube = track?.platform === 'youtube' && (screen === 'room' || screen === 'player') && !arriving
+  const dockYouTube = track?.platform === 'youtube' && screen === 'player'
   const displayedTrack = track && metadata ? {
     ...track,
     title: ((track.linkOnly || metadata.playlist) && metadata.title) || track.title,
@@ -193,7 +193,7 @@ export default function App() {
         onExit={exit}
         onOpenAdmin={() => goTo('admin', 'admin-heading')}
       />
-      <main className="cafe-main" data-youtube-dock={dockYouTube || undefined}>
+      <main className="cafe-main" data-screen={screen} data-youtube-dock={dockYouTube || undefined}>
         {screen === 'room' && (
           <ListeningRoom
             arriving={arriving}
@@ -203,6 +203,7 @@ export default function App() {
             onSelect={selectTrack}
             onPlay={engine.play}
             onPause={engine.pause}
+            onStop={stopPlayback}
             onSeek={engine.seek}
             onVolume={engine.volume}
             motionPaused={motionPaused}
@@ -235,19 +236,19 @@ export default function App() {
         {screen === 'admin' && <Admin permitted={user.role === 'admin'} />}
         {track && (
           <section id="official-playback" className="official-playback" aria-labelledby="official-title" tabIndex={-1}>
-            <h2 id="official-title">{platformNames[track.platform]} 플레이어</h2>
+            <h2 id="official-title" className={screen === 'room' ? 'visually-hidden' : undefined}>{platformNames[track.platform]} 플레이어</h2>
             {screen !== 'player' && (
-              <p className="playback-status" role="status">{playbackLabels[status]} {playback.notice}</p>
+              <p className={screen === 'room' ? 'visually-hidden' : 'playback-status'} role="status">{playbackLabels[status]} {playback.notice}</p>
             )}
             {frame ? (
-              <OfficialPlayer frame={frame} onEvent={engine.receive} />
+              !arriving && <OfficialPlayer frame={frame} onEvent={engine.receive} />
             ) : (
               <button type="button" className="button-primary" onClick={event => {
                 event.currentTarget.closest('section').focus({ preventScroll: true })
                 engine.play()
               }}>다시 재생</button>
             )}
-            {(status === 'error' || status === 'manual') && (
+            {screen !== 'room' && (status === 'error' || status === 'manual') && (
               <a className="media-link-discover" href={track.sourceUrl} target="_blank" rel="noopener">
                 {platformNames[track.platform]}에서 링크 열기
               </a>

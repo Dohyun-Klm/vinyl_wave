@@ -53,14 +53,10 @@ export default function PlaybackControls({ playback, queue, onSelect, onPlay, on
       <div className="player-actions">
         <div className="transport" aria-label="재생 제어" role="group">
           <TransportButton icon="previous" label="이전 곡" disabled={!previous} onClick={() => shift(previous, index === 1)} />
-          <TransportButton id={compact ? undefined : 'player-open'} buttonRef={playButton} icon={pause ? 'pause' : 'play'}
+          <TransportButton id="player-open" buttonRef={playButton} icon={pause ? 'pause' : 'play'}
             label={pause ? '일시정지' : '재생'} disabled={!track || starting} onClick={pause ? onPause : onPlay} primary />
-          {!compact && (
-            <>
-              <TransportButton icon="pause" label="일시정지" disabled={!ready || terminal} onClick={onPause} />
-              <TransportButton icon="stop" label="정지" disabled={!track || status === 'stopped'} onClick={onStop} />
-            </>
-          )}
+          {!compact && <TransportButton icon="pause" label="일시정지" disabled={!ready || terminal} onClick={onPause} />}
+          <TransportButton icon="stop" label="정지" disabled={!track || status === 'stopped'} onClick={onStop} />
           <TransportButton icon="next" label="다음 곡" disabled={!next} onClick={() => shift(next, index === queue.length - 2)} />
         </div>
         <label className="player-volume">
