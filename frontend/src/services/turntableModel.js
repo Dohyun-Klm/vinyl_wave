@@ -4,6 +4,7 @@ import {
   PlaneGeometry, SRGBColorSpace, TubeGeometry, Vector3,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { paintLabelArtwork } from './turntableLabel.js'
 
 const recordX = -.42
 const recordZ = -.02
@@ -19,13 +20,12 @@ function texture(size, paint, color = false) {
 }
 
 function paintLabel(context, size, image) {
-  context.fillStyle = '#e4d4ad'
-  context.fillRect(0, 0, size, size)
   if (image) {
-    const side = Math.min(image.naturalWidth, image.naturalHeight)
-    context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, size, size)
+    paintLabelArtwork(context, size, image)
     return
   }
+  context.fillStyle = '#e4d4ad'
+  context.fillRect(0, 0, size, size)
   context.strokeStyle = '#ad9870'
   context.lineWidth = 1.3
   for (const radius of [.405, .386, .115]) {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { paintLabelArtwork } from '../src/services/turntableLabel.js'
 import { turntablePose } from '../src/services/turntableScene.js'
 
 test('the vinyl spins at 33⅓ RPM only during playback, while the arm stays on a paused record', () => {
@@ -23,4 +24,27 @@ test('the stylus advances inward and follows a seek without spinning a paused re
   const inner = turntablePose(middle, 'paused', 0, true, 1)
   assert.ok(inner.arm < middle.arm && middle.arm < outer.arm)
   assert.equal(inner.record, outer.record)
+})
+
+test('LP artwork fills a circular label and crops the padding from YouTube HQ thumbnails', () => {
+  const calls = []
+  const context = Object.fromEntries(
+    ['clearRect', 'save', 'beginPath', 'arc', 'clip', 'drawImage', 'restore'].map(
+      name => [name, (...args) => calls.push([name, ...args])],
+    ),
+  )
+  const thumbnail = { naturalWidth: 480, naturalHeight: 360, src: 'https://i.ytimg.com/vi/WoGyMyEQ4hI/hqdefault.jpg' }
+  paintLabelArtwork(context, 256, thumbnail)
+  assert.deepEqual(calls, [
+    ['clearRect', 0, 0, 256, 256],
+    ['save'],
+    ['beginPath'],
+    ['arc', 128, 128, 128, 0, Math.PI * 2],
+    ['clip'],
+    ['drawImage', thumbnail, 105, 45, 270, 270, 0, 0, 256, 256],
+    ['restore'],
+  ])
+  const cover = { ...thumbnail, src: 'https://i1.sndcdn.com/cover.jpg' }
+  paintLabelArtwork(context, 256, cover)
+  assert.deepEqual(calls.at(-2), ['drawImage', cover, 60, 0, 360, 360, 0, 0, 256, 256])
 })

@@ -1,4 +1,5 @@
 import { Box3, CanvasTexture, Group, SRGBColorSpace, Vector3 } from 'three'
+import { paintLabelArtwork } from '../turntableLabel.js'
 import { createSculptModel } from './sculpt-turntable.generated.ts'
 import { refineTurntableForm } from './sculpt-turntable-form.js'
 import { makeTurntableContactShadow, makeTurntableMetalLights, refineTurntableMaterials } from './sculpt-turntable-lookdev.js'
@@ -70,9 +71,7 @@ export async function makeSilverTurntable({ cafe = false } = {}) {
     label(image) {
       paper.map = image ? artworkTexture : originalLabel
       if (image) {
-        const context = canvas.getContext('2d')
-        const side = Math.min(image.naturalWidth, image.naturalHeight)
-        context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, 256, 256)
+        paintLabelArtwork(canvas.getContext('2d'), canvas.width, image)
         artworkTexture.needsUpdate = true
         paper.color.set(0xffffff)
       } else paper.color.copy(tint)
