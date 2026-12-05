@@ -94,8 +94,13 @@ export function createPlayback(onChange) {
         break
       case 'hidden':
         session.hidden = data
-        if (data && state.frame.platform === 'youtube') session.adapter?.pause()
-        else start(session)
+        if (data && state.frame.platform === 'youtube') {
+          if (!session.finished && !session.pausedByUser && session.hasPlayed && ['playing', 'buffering'].includes(state.status)) {
+            session.wantsPlay = true
+          }
+          clearTimeout(session.timer)
+          session.adapter?.pause()
+        } else start(session)
         break
       case 'ready':
         if (session.adapter || session.finished) break
@@ -112,6 +117,7 @@ export function createPlayback(onChange) {
         break
       case 'playing':
         if (session.hidden && state.frame.platform === 'youtube') {
+          if (!session.finished && !session.pausedByUser) session.wantsPlay = true
           session.adapter?.pause()
           break
         }
@@ -120,6 +126,7 @@ export function createPlayback(onChange) {
         session.finished = false
         session.wantsPlay = false
         session.hasPlayed = true
+        session.pausedByUser = false
         clearTimeout(session.timer)
         update({ status: 'playing', seekable: true })
         break
@@ -163,6 +170,7 @@ export function createPlayback(onChange) {
       return
     }
     if (state.status === 'playing') return
+    current.pausedByUser = false
     current.wantsPlay = true
     start(current)
   }
@@ -180,6 +188,7 @@ export function createPlayback(onChange) {
     play,
     pause() {
       if (!current || current.finished) return
+      current.pausedByUser = true
       current.wantsPlay = false
       clearTimeout(current.timer)
       current.adapter?.pause()

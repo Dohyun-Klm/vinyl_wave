@@ -114,3 +114,49 @@ test('autoplay denial keeps the selected song and a new click can retry', contex
   assert.equal(f.state.status, 'playing')
   assert.deepEqual(f.calls, [['play'], ['play']])
 })
+
+test('YouTube pauses in a hidden tab and resumes the same frame when both tab and player are visible', context => {
+  const f = fixture(context)
+  f.engine.select(first)
+  f.ready()
+  f.event('visible', true)
+  f.event('playing')
+  f.event('sample', { position: 10, duration: 30 })
+  const frame = f.state.frame
+
+  f.event('hidden', true)
+  f.event('paused')
+  f.event('visible', false)
+  f.event('hidden', false)
+  assert.deepEqual(f.calls, [['play'], ['pause']])
+
+  f.event('visible', true)
+  f.event('playing')
+  assert.deepEqual(f.calls, [['play'], ['pause'], ['play']])
+  assert.equal(f.state.frame, frame)
+  assert.equal(f.state.position, 10)
+})
+
+test('tab return does not undo an explicit pause or pause an active SoundCloud widget', context => {
+  const f = fixture(context)
+  f.engine.select(first)
+  f.ready()
+  f.event('visible', true)
+  f.event('playing')
+  f.engine.pause()
+  f.event('hidden', true)
+  f.event('paused')
+  f.event('hidden', false)
+  assert.equal(f.state.status, 'paused')
+  assert.equal(f.calls.filter(([action]) => action === 'play').length, 1)
+
+  f.engine.select(second)
+  f.ready()
+  f.event('visible', true)
+  f.event('playing')
+  const callsBeforeHide = f.calls.length
+  f.event('hidden', true)
+  f.event('hidden', false)
+  assert.equal(f.calls.length, callsBeforeHide)
+  assert.equal(f.state.status, 'playing')
+})
