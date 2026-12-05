@@ -14,11 +14,7 @@
   inset: var(--cafe-controls-top) auto auto var(--cafe-controls-inset);
   display: block;
   width: auto;
-  height: clamp(2rem, 7vw, 2.75rem);
-  padding: .25rem .5rem;
-  border-radius: .25rem;
-  background: var(--white-paper);
-  box-shadow: 0 4px 12px var(--shade);
+  height: var(--cafe-logo-height);
 }
 .cafe-nav > button, .profile-menu summary {
   border-radius: 2rem;
