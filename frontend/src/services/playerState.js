@@ -4,7 +4,7 @@ export const playbackLabels = {
   idle: '음반을 골라 주세요',
   loading: '공식 플레이어를 연결하는 중',
   ready: '재생할 준비가 됐어요',
-  waiting: '아래 공식 플레이어가 화면에 보이면 재생해요',
+  waiting: '공식 플레이어가 화면에 보이면 재생해요',
   playing: '재생 중',
   paused: '일시정지',
   buffering: '음원을 불러오는 중',

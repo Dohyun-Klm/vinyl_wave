@@ -492,6 +492,27 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .official-frame { width: 100%; }
 .official-playback iframe { display: block; width: 100%; min-height: 200px; border: 0; }
 
+.cafe-main[data-youtube-dock] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(16rem, 29%, 32rem);
+  grid-template-areas: 'view video' 'controls controls';
+  align-items: start;
+}
+
+.cafe-main[data-youtube-dock] > :is(.listening-room, .player-layout) { grid-area: view; }
+.cafe-main[data-youtube-dock] > .room-quick-player { grid-area: controls; position: static; }
+.cafe-main[data-youtube-dock] > .official-playback {
+  grid-area: video;
+  position: sticky;
+  top: .75rem;
+  width: 100%;
+  padding: .9rem clamp(.65rem, 1.5vw, 1.5rem) 1.15rem;
+  background: var(--bg);
+  scroll-margin-top: 0;
+}
+
+.cafe-main[data-youtube-dock] > .official-playback iframe { height: clamp(200px, 35svh, 270px); }
+
 @media (max-width: 68rem) {
   .link-form { flex-wrap: wrap; }
   .link-form input { flex-basis: 100%; }
@@ -513,6 +534,8 @@ input::placeholder { color: var(--muted); opacity: 1; }
   .room-quick-player { grid-template-columns: minmax(0, 1fr); padding-block: .45rem; }
   .room-playing { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .65rem; }
   .room-quick-player .player-volume { width: min(34%, 8rem); }
+  .cafe-main[data-youtube-dock] { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'video' 'controls' 'view'; }
+  .cafe-main[data-youtube-dock] > .official-playback { position: static; width: min(100%, 34rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {

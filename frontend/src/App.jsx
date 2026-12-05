@@ -27,6 +27,7 @@ export default function App() {
   const restoreSession = useRef()
   const { track, frame, status, metadata } = playback
   const stopped = status === 'stopped'
+  const dockYouTube = track?.platform === 'youtube' && (screen === 'room' || screen === 'player') && !arriving
   const displayedTrack = track && metadata ? {
     ...track,
     title: ((track.linkOnly || metadata.playlist) && metadata.title) || track.title,
@@ -192,7 +193,7 @@ export default function App() {
         onExit={exit}
         onOpenAdmin={() => goTo('admin', 'admin-heading')}
       />
-      <main className="cafe-main">
+      <main className="cafe-main" data-youtube-dock={dockYouTube || undefined}>
         {screen === 'room' && (
           <ListeningRoom
             arriving={arriving}
