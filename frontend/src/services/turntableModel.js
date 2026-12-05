@@ -19,7 +19,7 @@ function texture(size, paint, color = false) {
   return result
 }
 
-function paintLabel(context, size, image) {
+function paintLabel(context, size, image, logo) {
   if (image) {
     paintLabelArtwork(context, size, image)
     return
@@ -34,9 +34,10 @@ function paintLabel(context, size, image) {
     context.stroke()
   }
   context.fillStyle = '#514535'
-  context.font = '600 18px Georgia'
-  context.textAlign = 'center'
-  context.fillText('Vinyl Wave', size / 2, size * .34)
+  if (logo?.naturalWidth) {
+    const width = size * .64
+    context.drawImage(logo, size * .18, size * .19, width, width * logo.naturalHeight / logo.naturalWidth)
+  }
   context.fillRect(size * .31, size * .63, size * .38, 1)
   context.fillRect(size * .41, size * .67, size * .18, 1)
 }
@@ -257,6 +258,19 @@ export function makeTurntableModel(onTextureLoad) {
   addChassis(deck, m)
   const lp = addRecord(deck, m)
   const arm = addTonearm(deck, m)
+  const logo = new Image()
+  let artwork
+  function label(image) {
+    artwork = image
+    paintLabel(m.label.image.getContext('2d'), m.label.image.width, image, logo)
+    m.label.needsUpdate = true
+  }
+  logo.onload = () => {
+    if (artwork) return
+    label()
+    onTextureLoad()
+  }
+  logo.src = '/vinyl_wave_logo.png'
   const vinylPhoto = new Image()
   vinylPhoto.onload = () => {
     const canvas = m.vinylColor.image
@@ -272,11 +286,9 @@ export function makeTurntableModel(onTextureLoad) {
 
   return {
     deck, lp, arm,
-    label(image) {
-      paintLabel(m.label.image.getContext('2d'), m.label.image.width, image)
-      m.label.needsUpdate = true
-    },
+    label,
     dispose() {
+      logo.onload = null
       vinylPhoto.onload = null
       deck.traverse(object => object.geometry?.dispose())
       for (const [name, value] of Object.entries(m)) {

@@ -41,10 +41,16 @@ export default function Entrance({ onEnter, notice, onBrowse = () => onEnter(nul
   return (
     <main className="entrance">
       <section className="entrance-ticket" aria-labelledby="entrance-title">
-        <svg className="brand-mark" viewBox="0 0 64 32" width="64" height="32" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-          <path d="M2 31a30 30 0 0 1 60 0M7 31a25 25 0 0 1 50 0m-45 0a20 20 0 0 1 40 0m-35 0a15 15 0 0 1 30 0m-25 0a10 10 0 0 1 20 0m-11 0h2" />
-        </svg>
-        <h1 id="entrance-title" tabIndex={-1}>{registering ? '회원가입' : 'Vinyl Wave'}</h1>
+        {registering ? (
+          <>
+            <img className="brand-mark" src="/vinyl_wave_logo.png" alt="Vinyl Wave" width="1259" height="473" />
+            <h1 id="entrance-title" tabIndex={-1}>회원가입</h1>
+          </>
+        ) : (
+          <h1 id="entrance-title" tabIndex={-1}>
+            <img className="brand-mark" src="/vinyl_wave_logo.png" alt="Vinyl Wave" width="1259" height="473" />
+          </h1>
+        )}
         {(feedback || notice) && <p role="status">{feedback || notice}</p>}
         <form key={registering ? 'register' : 'login'} onSubmit={submit}>
           <label>
