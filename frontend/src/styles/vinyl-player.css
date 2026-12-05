@@ -270,9 +270,9 @@ input::placeholder { color: var(--muted); opacity: 1; }
 }
 
 .room-deck {
-  width: clamp(15rem, 58%, 55rem);
-  bottom: 2%;
-  left: 52%;
+  width: clamp(15rem, 55%, 55rem);
+  bottom: 1%;
+  left: 50%;
   translate: -50% 0;
   justify-items: end;
   align-items: end;
@@ -548,13 +548,21 @@ input::placeholder { color: var(--muted); opacity: 1; }
 }
 
 @media (max-width: 62rem) {
-  .listening-room:has(.room-quick-player) .room-deck { bottom: 10.25rem; }
-  .room-quick-player { inset: auto .75rem .75rem; width: min(26rem, calc(100% - 1.5rem)); }
+  .room-deck { bottom: 7rem; }
+  .room-quick-player {
+    inset: auto .75rem .75rem;
+    width: min(29rem, calc(100% - 1.5rem));
+    grid-template: 'song transport' auto 'progress transport' auto / minmax(0, 1fr) auto;
+    gap: .28rem .65rem;
+  }
+  .room-playing { grid-area: song; }
+  .room-quick-player .player-progress { grid-area: progress; }
+  .room-quick-player .player-actions { grid-area: transport; align-self: center; }
 }
 
 @media (max-width: 46rem) {
   .cafe-main[data-screen='room'] { --room-height: clamp(33rem, calc(100svh - 4rem), 50rem); }
-  .room-deck { width: min(96%, 34rem); bottom: 8%; left: 51%; }
+  .room-deck { width: min(96%, 32rem); }
   .room-deck .room-label { right: .6rem; bottom: .35rem; }
   .library { display: flex; flex-direction: column-reverse; }
   .library-feature { border-right: 0; border-top: 1px solid var(--border); }
@@ -566,6 +574,11 @@ input::placeholder { color: var(--muted); opacity: 1; }
   .cafe-main[data-screen='room'] { --room-image-x: calc(50cqw - var(--tv-art-left) - var(--tv-art-width) / 2); }
   .cafe-main[data-youtube-dock] { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'video' 'view'; }
   .cafe-main[data-youtube-dock] > .official-playback { position: static; width: min(100%, 34rem); }
+}
+
+@media (max-width: 31rem) {
+  .room-deck { bottom: 8.5rem; }
+  .room-quick-player { grid-template: 'song progress' auto 'transport transport' auto / minmax(0, 1fr) minmax(8.5rem, 1.3fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
