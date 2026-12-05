@@ -35,7 +35,7 @@ export default function App() {
   const { track, frame, status, metadata } = playback
   const stopped = status === 'stopped'
   const atEntrance = screen === 'entrance' || (screen === 'admin' && !user)
-  const dockYouTube = track?.platform === 'youtube' && screen === 'player'
+  const playerDock = screen === 'player' ? track?.platform : undefined
   const displayedTrack = track && metadata ? {
     ...track,
     title: ((track.linkOnly || metadata.playlist) && metadata.title) || track.title,
@@ -209,7 +209,7 @@ export default function App() {
         onExit={exit}
         onOpenAdmin={() => goTo('admin', 'admin-heading')}
       />}
-      <main className="cafe-main" hidden={atEntrance} data-screen={atEntrance ? undefined : screen} data-youtube-dock={dockYouTube || undefined}>
+      <main className="cafe-main" hidden={atEntrance} data-screen={atEntrance ? undefined : screen} data-player-dock={playerDock}>
         {screen === 'room' && (
           <ListeningRoom
             arriving={arriving}
