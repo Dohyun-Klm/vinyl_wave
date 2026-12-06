@@ -27,7 +27,6 @@
   border: 1px solid var(--border);
   border-radius: 5px;
   color: var(--text-h);
-  font: inherit;
 }
 
 .save-panel, .collection-confirm {
@@ -71,7 +70,9 @@
 .admin-metrics dd {
   margin: .2rem 0 0;
   color: var(--text-h);
-  font: 600 1.8rem var(--serif);
+  font-size: 1.8rem;
+  font-weight: 600;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }

@@ -1,5 +1,15 @@
 /* Hallmark · C안 오크 레코드숍 · 디자인 토큰 */
 /* 검토: 종이에 짙은 잉크를 쓰고 선택과 포커스에 올리브를 사용한다. */
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css');
+
+@font-face {
+  font-family: 'RIDIBatang';
+  src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_twelve@1.0/RIDIBatang.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #f6f0e4;
   --text: #4b4235;
@@ -22,9 +32,8 @@
   --muted: #645b4c;
   --disabled: #e2dacb;
   --ease-out: cubic-bezier(.2, .7, .2, 1);
-  --sans: "Segoe UI", "Malgun Gothic", sans-serif;
-  --serif: Georgia, "Batang", serif;
-  font-family: var(--sans);
+  --sans: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --serif: 'RIDIBatang', serif;
   font-size: 16px;
   line-height: 1.5;
   color: var(--text);
@@ -40,8 +49,18 @@ html, body {
   overflow-x: clip;
 }
 
-button, input, summary {
-  font: inherit;
+body {
+  font-family: var(--sans);
+  letter-spacing: -.01em;
+  word-break: keep-all;
+}
+
+button, input, select, textarea, summary {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
 }
 
 button:enabled {
