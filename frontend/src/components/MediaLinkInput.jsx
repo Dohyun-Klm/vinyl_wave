@@ -1,7 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { getMediaSource } from '../../../shared/mediaUrls.js';
-import { youtubePlaylistTracks } from '../services/youtubePlaylist';
-import OfficialPlayer from './OfficialPlayer';
 
 const linkTypes = {
   YouTube: {
@@ -22,14 +20,11 @@ const linkTypes = {
   },
 };
 
-export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, onImportPlaylist, savePending }) {
+export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, collectionPending, savePending }) {
   const [input, setInput] = useState('');
   const [invalid, setInvalid] = useState(false);
   const [added, setAdded] = useState(false);
-  const [loading, setLoading] = useState(null);
-  const [readError, setReadError] = useState('');
   const [linkTarget, setLinkTarget] = useState('playlist');
-  const request = useRef(null);
   const link = linkTypes[platform];
   const source = getMediaSource(input);
   const playlistSource = link.id === 'youtube' && source?.platform === 'youtube' && source.kind === 'track'
@@ -37,52 +32,15 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
   const hasBoth = playlistSource?.kind === 'playlist';
   const selected = hasBoth && linkTarget === 'playlist' ? playlistSource : source;
 
-  useEffect(() => () => request.current?.controller.abort(), []);
-
-  function cancelImport() {
-    request.current?.controller.abort();
-    request.current = null;
-    setLoading(null);
-  }
-
-  async function receivePlaylist(_id, type, payload) {
-    const pending = request.current;
-    if (!pending) return;
-    if (type === 'connection' || type === 'error') {
-      cancelImport();
-      setReadError(payload?.message ?? 'YouTube 재생목록을 불러오지 못했어요. 링크를 확인하고 다시 시도해 주세요.');
-      return;
-    }
-    if (type !== 'playlist') return;
-
-    const { controller, frame, action } = pending;
-    const songs = await youtubePlaylistTracks(payload, frame.url, controller.signal);
-    if (controller.signal.aborted) return;
-    cancelImport();
-    if (!songs.length) {
-      setReadError('이 재생목록에서 불러올 수 있는 곡이 없어요.');
-      return;
-    }
-    onImportPlaylist(songs, action !== 'enqueue');
-    if (action === 'enqueue') setAdded(true);
-  }
-
   function handleSubmit(event) {
     event.preventDefault();
-    if (request.current) return;
     const matchesPlatform = selected?.platform === link.id;
     setAdded(false);
     setInvalid(!matchesPlatform);
-    setReadError('');
     if (!matchesPlatform) return;
 
     const action = event.nativeEvent.submitter?.value || 'enqueue';
-    if (action !== 'save' && selected.platform === 'youtube' && selected.kind === 'playlist') {
-      const frame = { id: 'playlist-import', platform: selected.platform, url: selected.sourceUrl };
-      request.current = { controller: new AbortController(), frame, action };
-      setLoading(frame);
-      return;
-    }
+    if (action !== 'save' && collectionPending) return;
 
     const slug = selected.sourceUrl.split('/').at(-1).replaceAll('-', ' ');
     const type = selected.kind === 'playlist' ? '재생목록' : '영상';
@@ -90,7 +48,7 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
     const track = { ...selected, title, linkOnly: true };
     if (action === 'enqueue') {
       onEnqueue(track);
-      setAdded(true);
+      setAdded(selected.kind !== 'playlist');
     } else if (action === 'save') {
       if (!savePending) onSave(track);
     } else {
@@ -112,29 +70,27 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
           required
           value={input}
           onChange={(event) => {
-            cancelImport();
             setInput(event.target.value);
             setLinkTarget('playlist');
             setInvalid(false);
             setAdded(false);
-            setReadError('');
           }}
         />
         {hasBoth && <label className="collection-select">가져올 범위
-          <select value={linkTarget} disabled={Boolean(loading)} onChange={event => {
+          <select value={linkTarget} onChange={event => {
             setLinkTarget(event.target.value);
             setAdded(false);
-            setReadError('');
           }}>
             <option value="playlist">앨범·재생목록 전체</option>
             <option value="track">이 곡만</option>
           </select>
         </label>}
         <div className="link-actions">
-          <button className="button-secondary" type="submit" value="enqueue" aria-disabled={Boolean(loading) || undefined}>끝에 추가</button>
-          <button className="button-primary" type="submit" value="play" aria-disabled={Boolean(loading) || undefined}>새로 재생</button>
-          <button className="button-secondary" type="submit" value="save" disabled={savePending}
-            aria-disabled={Boolean(loading) || undefined}>{selected?.kind === 'playlist' ? '수록곡 저장' : '곡 저장'}</button>
+          <button className="button-secondary" type="submit" value="enqueue" disabled={collectionPending}>끝에 추가</button>
+          <button className="button-primary" type="submit" value="play" disabled={collectionPending}>새로 재생</button>
+          <button className="button-secondary" type="submit" value="save" disabled={savePending}>
+            {selected?.kind === 'playlist' ? '앨범·재생목록 저장' : '곡 저장'}
+          </button>
         </div>
       </form>
       {invalid && (
@@ -142,13 +98,6 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
           {link.error}
         </p>
       )}
-      {loading && (
-        <div className="official-playback playlist-preview">
-          <p role="status">YouTube 수록곡을 불러오는 중…</p>
-          <OfficialPlayer frame={loading} onEvent={receivePlaylist} readPlaylist />
-        </div>
-      )}
-      {readError && <p role="alert">{readError}</p>}
       {added && <p role="status">대기열에서 곡을 확인할 수 있어요.</p>}
       <a className="media-link-discover" href={link.discoverUrl} target="_blank" rel="noopener">
         {link.discoverLabel}

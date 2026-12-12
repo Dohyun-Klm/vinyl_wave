@@ -4,7 +4,7 @@ import './ControlPanel.css';
 
 const platforms = ['YouTube', 'SoundCloud'];
 
-export default function ControlPanel({ onSelect, onEnqueue, onSave, onImportPlaylist, savePending }) {
+export default function ControlPanel({ onSelect, onEnqueue, onSave, collectionPending, savePending }) {
   const [activePlatform, setActivePlatform] = useState('YouTube');
 
   return (
@@ -27,7 +27,7 @@ export default function ControlPanel({ onSelect, onEnqueue, onSave, onImportPlay
       </div>
 
       <MediaLinkInput key={activePlatform} platform={activePlatform} onSelect={onSelect} onEnqueue={onEnqueue} onSave={onSave}
-        onImportPlaylist={onImportPlaylist} savePending={savePending} />
+        collectionPending={collectionPending} savePending={savePending} />
     </section>
   );
 }

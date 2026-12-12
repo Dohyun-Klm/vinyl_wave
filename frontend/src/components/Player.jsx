@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { getMediaSource } from '../../../shared/mediaUrls.js'
 import Cover from './Cover'
 import PlaybackControls from './PlaybackControls'
 import Turntable from './Turntable'
@@ -122,6 +123,8 @@ export default function Player({
 }) {
   const { track, status, position, duration, notice } = playback
   const active = track && trackKey(track)
+  const collection = getMediaSource(track?.sourceUrl)?.kind === 'playlist'
+  const saveItem = collection ? track : displayedTrack
 
   return (
     <>
@@ -150,11 +153,11 @@ export default function Player({
             onSeek={onSeek} onVolume={onVolume} />
           <div className="collection-actions">
             {displayedTrack && <button id="player-save" type="button" className="button-secondary" disabled={savePending}
-              title="내 저장곡에 저장하고 공용 음반 선반에 표시해요." onClick={() => onSaveTrack(displayedTrack)}>
-              {savePending ? '저장 중…' : track.kind === 'playlist' ? '수록곡 저장' : '곡 저장'}
+              title="내 저장곡에 저장하고 공용 음반 선반에 표시해요." onClick={() => onSaveTrack(saveItem)}>
+              {savePending ? '저장 중…' : collection ? '앨범·재생목록 저장' : '곡 저장'}
             </button>}
             {displayedTrack && onAddToPlaylist && <button type="button" className="button-secondary"
-              onClick={() => onAddToPlaylist(displayedTrack)}>재생목록에 넣기</button>}
+              onClick={() => onAddToPlaylist(saveItem)}>재생목록에 넣기</button>}
             {playback.frame && <a className="media-link-discover player-hint" href="#official-playback">공식 플레이어 보기</a>}
           </div>
           {saveMessage && <p className={saveMessage.error ? 'form-error player-hint' : 'player-hint'}

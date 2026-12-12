@@ -573,7 +573,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
   padding: 1.25rem clamp(.55rem, 3vw, 1.5rem) 2rem;
 }
 .official-playback h2 { margin: 0; font-size: 1.2rem; }
-.save-import {
+.collection-import {
   position: fixed;
   z-index: 4;
   inset: auto .75rem .75rem auto;
@@ -581,8 +581,8 @@ input::placeholder { color: var(--muted); opacity: 1; }
   max-height: calc(100dvh - 1.5rem);
   overflow-y: auto;
 }
-.save-import p { margin: 0; }
-.save-import iframe { max-height: 55dvh; }
+.collection-import p { margin: 0; }
+.collection-import iframe { max-height: 55dvh; }
 .official-frame { width: 100%; }
 .official-playback iframe { display: block; width: 100%; min-height: 200px; border: 0; }
 

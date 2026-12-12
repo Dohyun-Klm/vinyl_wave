@@ -58,7 +58,7 @@ function SearchResults({ scope, query, refreshKey, trackActions }) {
 
 export default function Library({
   user, track, queueCount, onSelect, onEnqueue, onSaveTrack, onAddToPlaylist, playlistDraft, onClosePlaylist,
-  onPlayCollection, onImportPlaylist, saveRevision, savePending, saveMessage,
+  onPlayCollection, saveRevision, savePending, saveMessage, collectionPending, collectionMessage,
 }) {
   const [scope, setScope] = useState(playlistDraft && user ? 'mine' : 'shared')
   const [collection, setCollection] = useState('search')
@@ -99,8 +99,8 @@ export default function Library({
           <button type="button" className="platform-btn" aria-pressed={scope === 'shared'} onClick={() => setScope('shared')}>공용 음반 선반</button>
           <button type="button" className="platform-btn" aria-pressed={scope === 'mine'} onClick={() => setScope('mine')}>내 저장곡</button>
         </div>
-        <p className="queue-count">곡을 저장하면 곡 정보와 링크가 공용 음반 선반에도 표시돼요.</p>
-        {savePending && <p role="status">곡을 저장하는 중…</p>}
+        <p className="queue-count">저장한 곡과 앨범은 공용 음반 선반에도 표시돼요.</p>
+        {savePending && <p role="status">저장하는 중…</p>}
         {saveMessage && <p className={saveMessage.error ? 'form-error' : undefined}
           role={saveMessage.error ? 'alert' : 'status'}>{saveMessage.text}</p>}
         {playlistDraft && user && (
@@ -130,7 +130,9 @@ export default function Library({
         ) : (
           <SearchResults scope="shared/mine" query="" refreshKey={refreshKey} trackActions={{ ...trackActions, onSave: undefined }} />
         )}
-        <ControlPanel onSelect={onSelect} onEnqueue={onEnqueue} onSave={onSaveTrack} onImportPlaylist={onImportPlaylist} savePending={savePending} />
+        <ControlPanel onSelect={onSelect} onEnqueue={onEnqueue} onSave={onSaveTrack} collectionPending={collectionPending} savePending={savePending} />
+        {collectionMessage && <p className={collectionMessage.error ? 'form-error' : undefined}
+          role={collectionMessage.error ? 'alert' : 'status'}>{collectionMessage.text}</p>}
         {queueCount > 0 && <p className="queue-count" role="status">대기열 {queueCount}곡</p>}
       </div>
     </section>

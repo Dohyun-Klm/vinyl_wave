@@ -23,3 +23,14 @@ test('a linked song uses provider metadata when available and retains its playab
   const track = { platform: 'youtube', linkOnly: true, sourceUrl: 'https://www.youtube.com/watch?v=12s3TIigzeI', title: 'YouTube 영상' }
   assert.deepEqual(await enrichLinkedTrack(track, new AbortController().signal), { ...track, title: 'Track name', artist: 'Artist' })
 })
+
+test('a linked SoundCloud collection keeps its original URL and removes the duplicate artist credit', async context => {
+  context.mock.method(globalThis, 'fetch', async input => {
+    assert.equal(new URL(input).searchParams.get('url'), sourceUrl)
+    return Response.json({ title: 'Praise Break by Daniel Caesar', author_name: 'Daniel Caesar' })
+  })
+  const sourceUrl = 'https://soundcloud.com/danielcaesar/sets/daniel-caesar-praise-break'
+  const track = { platform: 'soundcloud', kind: 'playlist', linkOnly: true, sourceUrl, title: 'daniel caesar praise break' }
+  const enriched = await enrichLinkedTrack(track, new AbortController().signal)
+  assert.deepEqual(enriched, { ...track, title: 'Praise Break', artist: 'Daniel Caesar' })
+})

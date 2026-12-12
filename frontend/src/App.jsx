@@ -27,15 +27,19 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [saveDraft, setSaveDraft] = useState(null)
   const [playlistDraft, setPlaylistDraft] = useState(null)
-  const [saveJob, setSaveJob] = useState(null)
+  const [savePending, setSavePending] = useState(false)
   const [saveMessage, setSaveMessage] = useState(null)
   const [saveRevision, setSaveRevision] = useState(0)
+  const [collectionFrame, setCollectionFrame] = useState(null)
+  const [collectionMessage, setCollectionMessage] = useState(null)
   const [queue, setQueue] = useState([])
   const [playback, setPlayback] = useState(initialPlayback)
   const [engine] = useState(() => createPlayback(setPlayback))
   const focusTarget = useRef()
   const restoreSession = useRef()
   const saveRequest = useRef(null)
+  const collectionRequest = useRef(null)
+  const collectionId = useRef(0)
   const { track, frame, status, metadata } = playback
   const { motionPaused } = roomPreferences
   const turntableStyle = turntablePreview ?? roomPreferences.turntableStyle
@@ -63,8 +67,15 @@ export default function App() {
   const cancelSave = useCallback(() => {
     saveRequest.current?.abort()
     saveRequest.current = null
-    setSaveJob(null)
+    setSavePending(false)
     setSaveMessage(null)
+  }, [])
+
+  const cancelCollection = useCallback(() => {
+    collectionRequest.current?.controller.abort()
+    collectionRequest.current = null
+    setCollectionFrame(null)
+    setCollectionMessage(null)
   }, [])
 
   useEffect(() => {
@@ -91,6 +102,7 @@ export default function App() {
       setSaveDraft(null)
       setPlaylistDraft(null)
       cancelSave()
+      cancelCollection()
       setQueue([])
       engine.reset()
       setArriving(false)
@@ -100,7 +112,7 @@ export default function App() {
     }
     window.addEventListener(sessionExpiredEvent, expireSession)
     return () => window.removeEventListener(sessionExpiredEvent, expireSession)
-  }, [cancelSave, clearTurntablePreview, engine])
+  }, [cancelCollection, cancelSave, clearTurntablePreview, engine])
 
   useEffect(() => {
     function restoreRoute() {
@@ -134,6 +146,7 @@ export default function App() {
   function enter(account) {
     advanceSession()
     restoreSession.current?.abort()
+    cancelCollection()
     setSessionReady(true)
     setUser(account)
     setRoomPreferences(readRoomPreferences(account?.id))
@@ -157,6 +170,7 @@ export default function App() {
     setSaveDraft(null)
     setPlaylistDraft(null)
     cancelSave()
+    cancelCollection()
     engine.reset()
     setQueue([])
     goTo('entrance', 'entrance-title')
@@ -174,19 +188,27 @@ export default function App() {
   }
 
   function openFromLibrary(item) {
-    playCollection([item])
+    const source = getMediaSource(item.sourceUrl)
+    if (source?.kind === 'playlist') readCollection(source, true)
+    else playCollection([item])
   }
 
-  function importPlaylist(tracks, play) {
-    if (!play) {
-      setQueue(items => queuePlaylist(items, tracks))
-      tracks.forEach(engine.upgrade)
-      return
-    }
-    playCollection(tracks)
+  function enqueueFromLibrary(item) {
+    const source = getMediaSource(item.sourceUrl)
+    if (source?.kind === 'playlist') readCollection(source, false)
+    else enqueue(item)
+  }
+
+  function readCollection(source, play) {
+    if (collectionRequest.current) return
+    const frame = { id: `play-collection-${++collectionId.current}`, platform: source.platform, url: source.sourceUrl }
+    collectionRequest.current = { controller: new AbortController(), frame, play }
+    setCollectionMessage(null)
+    setCollectionFrame(frame)
   }
 
   function playCollection(tracks) {
+    cancelCollection()
     const known = new Map(queue.filter(track => !track.linkOnly).map(track => [trackKey(track), track]))
     const next = queuePlaylist([], tracks.map(track => track.linkOnly ? known.get(trackKey(track)) ?? track : track))
     if (!next.length) return
@@ -199,38 +221,41 @@ export default function App() {
   function finishSave(controller, message) {
     if (saveRequest.current !== controller) return
     saveRequest.current = null
-    setSaveJob(null)
+    setSavePending(false)
     setSaveMessage(message)
   }
 
-  async function persistTracks(tracks, controller) {
-    const payload = tracks.map(({ sourceUrl, title, artist, album }) => ({ url: sourceUrl, title, artist, album }))
-    const { count } = await apiRequest('/library/saved', { method: 'POST', body: { tracks: payload }, signal: controller.signal })
-    if (saveRequest.current !== controller) return
-    setSaveRevision(previous => previous + 1)
-    finishSave(controller, { text: `${count}곡을 내 저장곡과 공용 음반 선반에 저장했어요.` })
-  }
-
-  async function receiveSavePlaylist(id, type, payload) {
-    const { frame, controller } = saveJob ?? {}
-    if (!frame || frame.id !== id || saveRequest.current !== controller) return
+  async function receiveCollection(id, type, payload) {
+    const request = collectionRequest.current
+    if (!request || request.frame.id !== id || request.reading) return
     if (type === 'connection' || type === 'error') {
-      finishSave(controller, { error: true, text: payload?.message ?? '수록곡을 불러오지 못했어요. 링크를 확인해 주세요.' })
+      cancelCollection()
+      setCollectionMessage({ error: true, text: payload?.message ?? '수록곡을 불러오지 못했어요. 링크를 확인해 주세요.' })
       return
     }
     if (type !== 'playlist') return
-    setSaveJob({ controller })
+    request.reading = true
+    const { frame, controller, play } = request
     try {
       const readTracks = frame.platform === 'youtube' ? youtubePlaylistTracks : soundCloudPlaylistTracks
       const tracks = await readTracks(payload, frame.url, controller.signal)
       if (controller.signal.aborted) return
       if (!tracks.length) {
-        finishSave(controller, { error: true, text: '공유할 수 있는 수록곡 링크를 찾지 못했어요.' })
+        cancelCollection()
+        setCollectionMessage({ error: true, text: '재생할 수 있는 수록곡 링크를 찾지 못했어요.' })
         return
       }
-      await persistTracks(tracks, controller)
+      if (play) playCollection(tracks)
+      else {
+        cancelCollection()
+        setQueue(items => queuePlaylist(items, tracks))
+        tracks.forEach(engine.upgrade)
+        setCollectionMessage({ text: '대기열에서 수록곡을 확인할 수 있어요.' })
+      }
     } catch (error) {
-      finishSave(controller, { error: true, text: apiErrorMessage(error) })
+      if (collectionRequest.current !== request) return
+      cancelCollection()
+      setCollectionMessage({ error: true, text: apiErrorMessage(error) })
     }
   }
 
@@ -240,14 +265,15 @@ export default function App() {
     saveRequest.current = controller
     setSaveMessage(null)
     const source = getMediaSource(item.sourceUrl)
-    if (source?.kind === 'playlist') {
-      setSaveJob({ controller, frame: { id: 'save-album', platform: source.platform, url: source.sourceUrl } })
-      return
-    }
-    setSaveJob({ controller })
+    setSavePending(true)
     try {
-      const track = await enrichLinkedTrack(item, controller.signal)
-      if (!controller.signal.aborted) await persistTracks([track], controller)
+      const { sourceUrl, title, artist, album } = await enrichLinkedTrack(item, controller.signal)
+      if (controller.signal.aborted) return
+      await apiRequest('/library/saved', { method: 'POST', body: { tracks: [{ url: sourceUrl, title, artist, album }] }, signal: controller.signal })
+      if (saveRequest.current !== controller) return
+      setSaveRevision(previous => previous + 1)
+      const label = source?.kind === 'playlist' ? '앨범·재생목록을' : '곡을'
+      finishSave(controller, { text: `${label} 내 저장곡과 공용 음반 선반에 저장했어요.` })
     } catch (error) {
       finishSave(controller, { error: true, text: apiErrorMessage(error) })
     }
@@ -256,8 +282,9 @@ export default function App() {
   function saveTrack(item) {
     if (user) void startSave(item)
     else {
+      cancelCollection()
       setSaveDraft(item)
-      setNotice('로그인하면 내 저장곡에 저장되고 곡 정보와 링크가 공용 선반에 표시돼요.')
+      setNotice('로그인하면 내 저장곡에 저장되고 정보와 링크가 공용 선반에 표시돼요.')
       goTo('entrance', 'entrance-title')
     }
   }
@@ -300,13 +327,13 @@ export default function App() {
         onOpenAdmin={() => goTo('admin', 'admin-heading')}
         onOpenAccount={() => goTo('account', 'account-heading')}
       />}
-      {saveJob?.frame && !atEntrance && (
-        <section className="official-playback save-import" aria-label="수록곡 저장">
+      {collectionFrame && !atEntrance && (
+        <section className="official-playback collection-import" aria-label="수록곡 불러오기">
           <div className="collection-heading">
-            <p role="status">저장할 수록곡을 불러오는 중…</p>
-            <button type="button" className="button-secondary" onClick={cancelSave}>취소</button>
+            <p role="status">재생할 수록곡을 불러오는 중…</p>
+            <button type="button" className="button-secondary" onClick={cancelCollection}>취소</button>
           </div>
-          <OfficialPlayer frame={saveJob.frame} onEvent={receiveSavePlaylist} readPlaylist />
+          <OfficialPlayer frame={collectionFrame} onEvent={receiveCollection} readPlaylist />
         </section>
       )}
       <main className="cafe-main" hidden={atEntrance} data-screen={atEntrance ? undefined : screen} data-player-dock={playerDock}>
@@ -329,10 +356,11 @@ export default function App() {
           />
         )}
         {screen === 'library' && (
-          <Library user={user} track={displayedTrack} queueCount={queue.length} onSelect={openFromLibrary} onEnqueue={enqueue} onImportPlaylist={importPlaylist}
+          <Library user={user} track={displayedTrack} queueCount={queue.length} onSelect={openFromLibrary} onEnqueue={enqueueFromLibrary}
             playlistDraft={playlistDraft} onSaveTrack={saveTrack} onAddToPlaylist={user ? addToPlaylist : undefined}
             onClosePlaylist={() => setPlaylistDraft(null)} onPlayCollection={playCollection}
-            saveRevision={saveRevision} savePending={Boolean(saveJob)} saveMessage={saveMessage} />
+            saveRevision={saveRevision} savePending={savePending} saveMessage={saveMessage}
+            collectionPending={Boolean(collectionFrame)} collectionMessage={collectionMessage} />
         )}
         {screen === 'player' && (
           <Player
@@ -352,7 +380,7 @@ export default function App() {
             onOpenShelf={() => goTo('library', 'library-heading')}
             onSaveTrack={saveTrack}
             onAddToPlaylist={user ? addToPlaylist : undefined}
-            savePending={Boolean(saveJob)}
+            savePending={savePending}
             saveMessage={saveMessage}
           />
         )}
