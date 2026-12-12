@@ -573,6 +573,16 @@ input::placeholder { color: var(--muted); opacity: 1; }
   padding: 1.25rem clamp(.55rem, 3vw, 1.5rem) 2rem;
 }
 .official-playback h2 { margin: 0; font-size: 1.2rem; }
+.save-import {
+  position: fixed;
+  z-index: 4;
+  inset: auto .75rem .75rem auto;
+  width: min(29rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+}
+.save-import p { margin: 0; }
+.save-import iframe { max-height: 55dvh; }
 .official-frame { width: 100%; }
 .official-playback iframe { display: block; width: 100%; min-height: 200px; border: 0; }
 

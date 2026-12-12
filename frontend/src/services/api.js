@@ -31,7 +31,7 @@ const errors = {
   NOT_FOUND: '항목을 찾을 수 없어요. 목록을 다시 불러와 주세요.',
   PLAYLIST_LIMIT: '재생목록은 50개까지 만들 수 있어요.',
   TRACK_LIMIT: '재생목록 하나에 곡을 100개까지 넣을 수 있어요.',
-  FAVORITE_LIMIT: '즐겨찾기는 500곡까지 저장할 수 있어요.',
+  FAVORITE_LIMIT: '내 저장곡은 500곡까지 저장할 수 있어요.',
   SHARED_LIMIT: '공용 선반에는 500곡까지 등록할 수 있어요.',
   INVALID_ORDER: '곡 목록이 바뀌었어요. 다시 불러온 뒤 순서를 바꿔 주세요.',
 }

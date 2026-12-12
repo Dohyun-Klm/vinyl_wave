@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { getMediaSource } from '../../../shared/mediaUrls.js';
 import { youtubePlaylistTracks } from '../services/youtubePlaylist';
 import OfficialPlayer from './OfficialPlayer';
-import TrackList from './TrackList';
 
 const linkTypes = {
   YouTube: {
@@ -23,14 +22,12 @@ const linkTypes = {
   },
 };
 
-export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, onImportPlaylist }) {
+export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, onImportPlaylist, savePending }) {
   const [input, setInput] = useState('');
   const [invalid, setInvalid] = useState(false);
   const [added, setAdded] = useState(false);
   const [loading, setLoading] = useState(null);
   const [readError, setReadError] = useState('');
-  const [playlist, setPlaylist] = useState(null);
-  const tracks = playlist?.tracks ?? [];
   const [linkTarget, setLinkTarget] = useState('playlist');
   const request = useRef(null);
   const link = linkTypes[platform];
@@ -38,6 +35,7 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
   const playlistSource = link.id === 'youtube' && source?.platform === 'youtube' && source.kind === 'track'
     ? getMediaSource(input, { preferPlaylist: true }) : null;
   const hasBoth = playlistSource?.kind === 'playlist';
+  const selected = hasBoth && linkTarget === 'playlist' ? playlistSource : source;
 
   useEffect(() => () => request.current?.controller.abort(), []);
 
@@ -65,26 +63,21 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
       setReadError('이 재생목록에서 불러올 수 있는 곡이 없어요.');
       return;
     }
-    if (action === 'save') setPlaylist({ url: frame.url, tracks: songs });
-    else {
-      onImportPlaylist(songs, action !== 'enqueue');
-      if (action === 'enqueue') setAdded(true);
-    }
+    onImportPlaylist(songs, action !== 'enqueue');
+    if (action === 'enqueue') setAdded(true);
   }
 
   function handleSubmit(event) {
     event.preventDefault();
     if (request.current) return;
-    const selected = hasBoth && linkTarget === 'playlist' ? playlistSource : source;
     const matchesPlatform = selected?.platform === link.id;
     setAdded(false);
     setInvalid(!matchesPlatform);
     setReadError('');
-    setPlaylist(null);
     if (!matchesPlatform) return;
 
     const action = event.nativeEvent.submitter?.value || 'enqueue';
-    if (selected.platform === 'youtube' && selected.kind === 'playlist') {
+    if (action !== 'save' && selected.platform === 'youtube' && selected.kind === 'playlist') {
       const frame = { id: 'playlist-import', platform: selected.platform, url: selected.sourceUrl };
       request.current = { controller: new AbortController(), frame, action };
       setLoading(frame);
@@ -99,7 +92,7 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
       onEnqueue(track);
       setAdded(true);
     } else if (action === 'save') {
-      onSave(track);
+      if (!savePending) onSave(track);
     } else {
       onSelect(track);
     }
@@ -125,7 +118,6 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
             setInvalid(false);
             setAdded(false);
             setReadError('');
-            setPlaylist(null);
           }}
         />
         {hasBoth && <label className="collection-select">가져올 범위
@@ -133,7 +125,6 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
             setLinkTarget(event.target.value);
             setAdded(false);
             setReadError('');
-            setPlaylist(null);
           }}>
             <option value="playlist">앨범·재생목록 전체</option>
             <option value="track">이 곡만</option>
@@ -142,7 +133,8 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
         <div className="link-actions">
           <button className="button-secondary" type="submit" value="enqueue" aria-disabled={Boolean(loading) || undefined}>끝에 추가</button>
           <button className="button-primary" type="submit" value="play" aria-disabled={Boolean(loading) || undefined}>새로 재생</button>
-          <button className="button-secondary" type="submit" value="save" aria-disabled={Boolean(loading) || undefined}>곡 저장</button>
+          <button className="button-secondary" type="submit" value="save" disabled={savePending}
+            aria-disabled={Boolean(loading) || undefined}>{selected?.kind === 'playlist' ? '수록곡 저장' : '곡 저장'}</button>
         </div>
       </form>
       {invalid && (
@@ -158,17 +150,6 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
       )}
       {readError && <p role="alert">{readError}</p>}
       {added && <p role="status">대기열에서 곡을 확인할 수 있어요.</p>}
-      {tracks.length > 0 && (
-        <div className="collection-panel">
-          <div className="collection-actions">
-            <p role="status">수록곡 {tracks.length}곡</p>
-            {tracks.length <= 100 &&
-              <button type="button" className="button-primary" onClick={() => onSave(playlist)}>앨범 한 번에 저장</button>}
-          </div>
-          {tracks.length > 100 && <p>재생목록에는 최대 100곡을 저장할 수 있어요. 아래에서 곡을 골라 주세요.</p>}
-          <TrackList tracks={tracks} onSelect={onSelect} onEnqueue={onEnqueue} onSave={onSave} />
-        </div>
-      )}
       <a className="media-link-discover" href={link.discoverUrl} target="_blank" rel="noopener">
         {link.discoverLabel}
       </a>

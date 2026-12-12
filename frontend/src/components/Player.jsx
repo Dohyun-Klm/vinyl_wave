@@ -118,7 +118,7 @@ function Queue({ entries, active, onSelect, onMove, onRemove, onClearQueue, onOp
 
 export default function Player({
   playback, displayedTrack, queue, onSelect, onMove, onRemove, onClearQueue, onPlay, onPause,
-  onSeek, onVolume, onOpenShelf, onSaveTrack, turntableStyle, onChangeTurntable,
+  onSeek, onVolume, onOpenShelf, onSaveTrack, onAddToPlaylist, savePending, saveMessage, turntableStyle, onChangeTurntable,
 }) {
   const { track, status, position, duration, notice } = playback
   const active = track && trackKey(track)
@@ -149,9 +149,16 @@ export default function Player({
           <PlaybackControls playback={playback} queue={queue} onSelect={onSelect} onPlay={onPlay} onPause={onPause}
             onSeek={onSeek} onVolume={onVolume} />
           <div className="collection-actions">
-            {displayedTrack && <button id="player-save" type="button" className="button-secondary" onClick={() => onSaveTrack(displayedTrack)}>곡 저장</button>}
+            {displayedTrack && <button id="player-save" type="button" className="button-secondary" disabled={savePending}
+              title="내 저장곡에 저장하고 공용 음반 선반에 표시해요." onClick={() => onSaveTrack(displayedTrack)}>
+              {savePending ? '저장 중…' : track.kind === 'playlist' ? '수록곡 저장' : '곡 저장'}
+            </button>}
+            {displayedTrack && onAddToPlaylist && <button type="button" className="button-secondary"
+              onClick={() => onAddToPlaylist(displayedTrack)}>재생목록에 넣기</button>}
             {playback.frame && <a className="media-link-discover player-hint" href="#official-playback">공식 플레이어 보기</a>}
           </div>
+          {saveMessage && <p className={saveMessage.error ? 'form-error player-hint' : 'player-hint'}
+            role={saveMessage.error ? 'alert' : 'status'}>{saveMessage.text}</p>}
         </div>
       </section>
       <Queue entries={queue} active={active} onSelect={onSelect} onMove={onMove} onRemove={onRemove}

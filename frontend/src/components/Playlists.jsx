@@ -6,7 +6,7 @@ import { useWriteAction } from '../services/useWriteAction'
 import ResourceMessage from './ResourceMessage'
 import TrackList from './TrackList'
 
-export default function Playlists({ playlists, refreshKey, onPlayCollection, onSelect, onEnqueue, onSave, favorites }) {
+export default function Playlists({ playlists, refreshKey, onPlayCollection, onSelect, onEnqueue, onSave, onAddToPlaylist, savePending }) {
   const [id, setId] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const action = useWriteAction()
@@ -92,7 +92,7 @@ export default function Playlists({ playlists, refreshKey, onPlayCollection, onS
             </div>
           )}
           {tracks.length ? (
-            <TrackList tracks={tracks} favorites={favorites} onSelect={onSelect} onEnqueue={onEnqueue} onSave={onSave}
+            <TrackList tracks={tracks} onSelect={onSelect} onEnqueue={onEnqueue} onSave={onSave} onAddToPlaylist={onAddToPlaylist} savePending={savePending}
               controls={(track, index) => (
                 <div className="collection-actions">
                   <button type="button" className="button-secondary" disabled={busy || index === 0}
