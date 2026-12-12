@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, rmdirSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, rmdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import request from 'supertest'
 import { createApp } from '../src/app.js'
@@ -9,7 +10,7 @@ import { openDatabase } from '../src/database.js'
 import { fixture, member, password, write } from './fixtures/api.js'
 
 const youtube = { url: 'https://youtu.be/M7lc1UVf-VE?si=test', title: 'Blue in Green', artist: 'Miles Davis', album: 'Kind of Blue' }
-const soundcloud = { url: 'https://soundcloud.com/forss/flickermood', title: 'Flickermood' }
+const soundcloud = { url: 'https://soundcloud.com/forss/flickermood', title: 'Flickermood', artworkUrl: 'https://i1.sndcdn.com/artworks-flickermood-t500x500.jpg' }
 
 test('a private playlist supports CRUD, duplicate-safe additions, and member isolation', async context => {
   const { app, api } = fixture(context)
@@ -140,11 +141,39 @@ test('saved tracks, favorites, and sessions survive reopening the database', asy
   await reopened.get('/api/v1/favorites').set('Cookie', cookie).expect(200, [favorite.body])
   const playlist = await reopened.get(`/api/v1/playlists/${list.id}`).set('Cookie', cookie).expect(200)
   assert.deepEqual(playlist.body.tracks, [track])
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 1)
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 2)
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), [])
   await write(reopened, 'delete', `/favorites/${track.trackId}`).set('Cookie', cookie).expect(204)
   await reopened.get('/api/v1/favorites').set('Cookie', cookie).expect(200, [])
   await reopened.get(`/api/v1/playlists/${list.id}`).set('Cookie', cookie).expect(200, playlist.body)
+})
+
+test('adding the artwork column preserves rows from the original database schema', context => {
+  const directory = mkdtempSync(join(tmpdir(), 'vinyl-wave-artwork-'))
+  context.after(() => rmSync(directory, { recursive: true, force: true }))
+  const file = join(directory, 'legacy.sqlite')
+  const legacy = new DatabaseSync(file)
+  legacy.exec(readFileSync(new URL('../migrations/001-initial.sql', import.meta.url), 'utf8'))
+  legacy.exec(`
+    PRAGMA user_version = 1;
+    INSERT INTO users (id, username, password_hash, nickname, created_at) VALUES (1, 'legacy', 'unused', 'Legacy', 0);
+    INSERT INTO tracks (id, user_id, platform, external_id, source_url, title)
+    VALUES (1, 1, 'youtube', 'M7lc1UVf-VE', 'https://www.youtube.com/watch?v=M7lc1UVf-VE', 'Saved before artwork');
+    INSERT INTO favorites (user_id, track_id, created_at) VALUES (1, 1, 0);
+  `)
+  legacy.close()
+
+  const migrated = openDatabase(file)
+  try {
+    const row = migrated.prepare(`
+      SELECT t.title, t.artwork_url FROM tracks t JOIN favorites f ON f.track_id = t.id WHERE f.user_id = 1
+    `).get()
+    assert.equal(row.title, 'Saved before artwork')
+    assert.equal(row.artwork_url, null)
+    assert.equal(migrated.prepare('PRAGMA user_version').get().user_version, 2)
+  } finally {
+    migrated.close()
+  }
 })
 
 test('favorites enforce capacity without rejecting a repeat of an existing favorite', async context => {

@@ -15,6 +15,7 @@ const playlist = {
   title: 'Soulhack',
   artist: 'Forss',
   album: 'Soulhack',
+  artworkUrl: 'https://i1.sndcdn.com/artworks-soulhack-t500x500.jpg',
 }
 
 test('personal search returns the current member’s saved music only', async context => {
@@ -60,6 +61,7 @@ test('existing public registrations stay visible and cannot be withdrawn separat
     platform: 'soundcloud', externalId: '/forss/sets/soulhack',
     sourceUrl: 'https://soundcloud.com/forss/sets/soulhack',
     title: 'Soulhack', artist: 'Forss', album: 'Soulhack',
+    artworkUrl: playlist.artworkUrl,
   }
   await api.get('/api/v1/library/shared').query({ q: 'soul' }).expect(200, [publicRow])
   await api.get('/api/v1/library/shared').query({ limit: 21 }).expect(400)
@@ -98,6 +100,7 @@ test('a YouTube playlist keeps its share URL when saved and searched', async con
   const { body: track } = await write(agent, 'post', '/favorites', {
     url: 'https://music.youtube.com/playlist?list=PLC77007E23FF423C6&si=tracking',
     title: 'YouTube playlist',
+    artworkUrl: 'https://i.ytimg.com/vi/M7lc1UVf-VE/hqdefault.jpg',
   }).expect(201)
 
   assert.equal(track.sourceUrl, 'https://www.youtube.com/playlist?list=PLC77007E23FF423C6')
@@ -183,10 +186,12 @@ test('saving an album or set keeps one entry with the full collection link in ea
   const youtube = {
     url: 'https://www.youtube.com/playlist?list=OLAK5uy_nr2N3I05eU3p4CnNW-VbD5t2l9Pyo5Uak',
     title: 'PRANKSTAR', artist: 'CODE KUNST',
+    artworkUrl: 'https://i.ytimg.com/vi/WoGyMyEQ4hI/hqdefault.jpg',
   }
   const soundcloud = {
     url: 'https://soundcloud.com/danielcaesar/sets/daniel-caesar-praise-break',
     title: 'Praise Break', artist: 'Daniel Caesar',
+    artworkUrl: 'https://i1.sndcdn.com/artworks-000091309394-ni27z1-t500x500.jpg',
   }
   await write(agent, 'post', '/library/saved', { tracks: [youtube] }).expect(200, { count: 1 })
   await write(agent, 'post', '/library/saved', { tracks: [soundcloud] }).expect(200, { count: 1 })
@@ -196,7 +201,32 @@ test('saving an album or set keeps one entry with the full collection link in ea
   const shared = await api.get('/api/v1/library/shared').expect(200)
   assert.deepEqual(personal.body.map(item => item.sourceUrl), urls)
   assert.deepEqual(shared.body.map(item => item.sourceUrl), urls)
+  const artwork = [soundcloud.artworkUrl, youtube.artworkUrl]
+  assert.deepEqual(personal.body.map(item => item.artworkUrl), artwork)
+  assert.deepEqual(shared.body.map(item => item.artworkUrl), artwork)
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM tracks').get().count, 2)
   const match = await api.get('/api/v1/library/shared').query({ q: 'Praise Break' }).expect(200)
   assert.deepEqual(match.body.map(item => item.sourceUrl), [soundcloud.url])
+})
+
+test('legacy covers are filled from the provider and kept with the saved metadata', async context => {
+  const { app, api, db } = fixture(context)
+  const { agent } = await member(app, 'legacy_listener')
+  const { artworkUrl, ...album } = playlist
+  await write(agent, 'post', '/library/saved', { tracks: [{ ...album, artworkUrl: 'https://example.com/cover.jpg' }] }).expect(200)
+  assert.equal(db.prepare('SELECT artwork_url FROM tracks').get().artwork_url, null)
+  const lookup = context.mock.method(globalThis, 'fetch', async input => {
+    const endpoint = new URL(input)
+    assert.equal(endpoint.origin, 'https://soundcloud.com')
+    assert.equal(endpoint.searchParams.get('url'), 'https://soundcloud.com/forss/sets/soulhack')
+    return Response.json({ thumbnail_url: artworkUrl })
+  })
+
+  const { body: shared } = await api.get('/api/v1/library/shared').expect(200)
+  assert.equal(shared[0].artworkUrl, artworkUrl)
+  assert.equal('trackId' in shared[0], false)
+  assert.equal(db.prepare('SELECT artwork_url FROM tracks').get().artwork_url, artworkUrl)
+  const { body: personal } = await agent.get('/api/v1/library/mine').expect(200)
+  assert.equal(personal[0].artworkUrl, artworkUrl)
+  assert.equal(lookup.mock.callCount(), 1)
 })

@@ -1,18 +1,8 @@
 import { getMediaSource } from '../../../shared/mediaUrls.js'
+import { providerArtwork, readMediaMetadata, youtubeTrackArtwork } from '../../../shared/mediaMetadata.js'
 
 export function metadataText(value, limit) {
   return typeof value === 'string' ? value.trim().slice(0, limit) : ''
-}
-
-export async function readMediaMetadata(platform, url, signal) {
-  try {
-    const endpoint = platform === 'soundcloud' ? 'https://soundcloud.com/oembed' : 'https://www.youtube.com/oembed'
-    const query = new URLSearchParams({ url, format: 'json' })
-    const response = await fetch(`${endpoint}?${query}`, { signal })
-    return response.ok ? await response.json() : null
-  } catch {
-    return null
-  }
 }
 
 export async function enrichLinkedTrack(track, signal) {
@@ -21,10 +11,12 @@ export async function enrichLinkedTrack(track, signal) {
   const info = await readMediaMetadata(track.platform, track.sourceUrl, deadline)
   const artist = metadataText(info?.author_name, 120)
   const title = providerTitle(track.platform, info)
+  const artworkUrl = providerArtwork(track.platform, info?.thumbnail_url) ?? track.artworkUrl ?? youtubeTrackArtwork(getMediaSource(track.sourceUrl) ?? track)
   return {
     ...track,
     title: metadataText(title, 150) || track.title,
     artist: artist || track.artist,
+    artworkUrl,
   }
 }
 
@@ -48,6 +40,7 @@ export async function soundCloudPlaylistTracks(sounds, playlistUrl, signal) {
       ...source,
       title: metadataText(sound.title, 150) || `SoundCloud 수록곡 ${tracks.size + 1}`,
       artist: metadataText(sound.user?.username, 120),
+      artworkUrl: providerArtwork('soundcloud', sound.artwork_url),
       album,
     })
   }

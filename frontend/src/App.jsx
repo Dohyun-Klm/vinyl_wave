@@ -267,9 +267,9 @@ export default function App() {
     const source = getMediaSource(item.sourceUrl)
     setSavePending(true)
     try {
-      const { sourceUrl, title, artist, album } = await enrichLinkedTrack(item, controller.signal)
+      const { sourceUrl, title, artist, album, artworkUrl } = await enrichLinkedTrack(item, controller.signal)
       if (controller.signal.aborted) return
-      await apiRequest('/library/saved', { method: 'POST', body: { tracks: [{ url: sourceUrl, title, artist, album }] }, signal: controller.signal })
+      await apiRequest('/library/saved', { method: 'POST', body: { tracks: [{ url: sourceUrl, title, artist, album, artworkUrl }] }, signal: controller.signal })
       if (saveRequest.current !== controller) return
       setSaveRevision(previous => previous + 1)
       const label = source?.kind === 'playlist' ? '앨범·재생목록을' : '곡을'

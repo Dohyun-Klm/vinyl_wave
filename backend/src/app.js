@@ -5,6 +5,7 @@ import { favoriteRoutes } from './favorites.js'
 import { ApiError } from './inputs.js'
 import { libraryRoutes } from './library.js'
 import { playlistRoutes } from './playlists.js'
+import { createArtworkHydrator } from './trackArtwork.js'
 
 const devOrigins = ['http://127.0.0.1:5173', 'http://localhost:5173']
 
@@ -35,11 +36,12 @@ export function createApp(db, { origin, secure = false, adminUsername, trustProx
   app.use('/api/v1', express.json({ limit: '16kb' }))
 
   const { router, authenticate } = authentication(db, { secure, adminUsername })
+  const fillArtwork = createArtworkHydrator(db)
   app.use('/api/v1/auth', router)
   app.use('/api/v1/admin', adminRoutes(db, authenticate))
-  app.use('/api/v1/playlists', playlistRoutes(db, authenticate))
+  app.use('/api/v1/playlists', playlistRoutes(db, authenticate, fillArtwork))
   app.use('/api/v1/favorites', favoriteRoutes(db, authenticate))
-  app.use('/api/v1/library', libraryRoutes(db, authenticate))
+  app.use('/api/v1/library', libraryRoutes(db, authenticate, fillArtwork))
 
   app.use((_request, _response, _next) => {
     throw new ApiError(404, 'NOT_FOUND')

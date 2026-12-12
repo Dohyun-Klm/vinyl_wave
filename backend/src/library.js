@@ -35,14 +35,10 @@ function matchingTracks(alias) {
   return `instr(search_text(${alias}.title || char(10) || ${alias}.artist || char(10) || ${alias}.album), search_text(?)) > 0`
 }
 
-const publicColumns = `
-  platform, externalId, sourceUrl, title, artist, album
-`
-
-export function libraryRoutes(db, authenticate) {
+export function libraryRoutes(db, authenticate, fillArtwork) {
   const router = Router()
 
-  router.get('/mine', authenticate, (request, response) => {
+  router.get('/mine', authenticate, async (request, response) => {
     const tracks = db.prepare(`
       SELECT ${trackColumns}, s.id AS sharedId, f.track_id IS NOT NULL AS saved FROM tracks t
       LEFT JOIN shared_tracks s ON s.track_id = t.id
@@ -50,6 +46,7 @@ export function libraryRoutes(db, authenticate) {
       WHERE t.user_id = ? AND (${savedByOwner}) AND ${matchingTracks('t')}
       ORDER BY t.id DESC LIMIT ? OFFSET ?
     `).all(response.locals.user.id, ...searchParameters(request))
+    await fillArtwork(tracks)
     response.json(tracks)
   })
 
@@ -84,17 +81,19 @@ export function libraryRoutes(db, authenticate) {
     response.status(204).end()
   })
 
-  router.get('/shared', (request, response) => {
+  router.get('/shared', async (request, response) => {
     const tracks = db.prepare(`
       WITH matched AS (
-        SELECT s.id, t.platform, t.external_id AS externalId, t.source_url AS sourceUrl,
-               s.title, s.artist, s.album,
+        SELECT s.id, t.id AS trackId, t.platform, t.external_id AS externalId, t.source_url AS sourceUrl,
+               s.title, s.artist, s.album, t.artwork_url AS artworkUrl,
                ROW_NUMBER() OVER (PARTITION BY t.platform, t.external_id ORDER BY s.id DESC) AS rank
         FROM shared_tracks s JOIN tracks t ON t.id = s.track_id WHERE ${matchingTracks('s')}
       )
-      SELECT ${publicColumns} FROM matched WHERE rank = 1 ORDER BY id DESC LIMIT ? OFFSET ?
+      SELECT trackId, platform, externalId, sourceUrl, title, artist, album, artworkUrl
+      FROM matched WHERE rank = 1 ORDER BY id DESC LIMIT ? OFFSET ?
     `).all(...searchParameters(request))
-    response.json(tracks)
+    await fillArtwork(tracks)
+    response.json(tracks.map(({ trackId: _trackId, ...track }) => track))
   })
 
   router.post('/shared', authenticate, (request, response) => {

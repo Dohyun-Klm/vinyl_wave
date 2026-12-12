@@ -19,18 +19,20 @@ test('SoundCloud sets expand to unique shareable tracks in the original order', 
 })
 
 test('a linked song uses provider metadata when available and retains its playable link', async context => {
-  context.mock.method(globalThis, 'fetch', async () => Response.json({ title: 'Track name', author_name: 'Artist' }))
+  const artworkUrl = 'https://i.ytimg.com/vi/12s3TIigzeI/hqdefault.jpg'
+  context.mock.method(globalThis, 'fetch', async () => Response.json({ title: 'Track name', author_name: 'Artist', thumbnail_url: artworkUrl }))
   const track = { platform: 'youtube', linkOnly: true, sourceUrl: 'https://www.youtube.com/watch?v=12s3TIigzeI', title: 'YouTube 영상' }
-  assert.deepEqual(await enrichLinkedTrack(track, new AbortController().signal), { ...track, title: 'Track name', artist: 'Artist' })
+  assert.deepEqual(await enrichLinkedTrack(track, new AbortController().signal), { ...track, title: 'Track name', artist: 'Artist', artworkUrl })
 })
 
 test('a linked SoundCloud collection keeps its original URL and removes the duplicate artist credit', async context => {
+  const artworkUrl = 'https://i1.sndcdn.com/artworks-000091309394-ni27z1-t500x500.jpg'
   context.mock.method(globalThis, 'fetch', async input => {
     assert.equal(new URL(input).searchParams.get('url'), sourceUrl)
-    return Response.json({ title: 'Praise Break by Daniel Caesar', author_name: 'Daniel Caesar' })
+    return Response.json({ title: 'Praise Break by Daniel Caesar', author_name: 'Daniel Caesar', thumbnail_url: artworkUrl })
   })
   const sourceUrl = 'https://soundcloud.com/danielcaesar/sets/daniel-caesar-praise-break'
   const track = { platform: 'soundcloud', kind: 'playlist', linkOnly: true, sourceUrl, title: 'daniel caesar praise break' }
   const enriched = await enrichLinkedTrack(track, new AbortController().signal)
-  assert.deepEqual(enriched, { ...track, title: 'Praise Break', artist: 'Daniel Caesar' })
+  assert.deepEqual(enriched, { ...track, title: 'Praise Break', artist: 'Daniel Caesar', artworkUrl })
 })

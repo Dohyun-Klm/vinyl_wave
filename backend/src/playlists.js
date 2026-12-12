@@ -37,7 +37,7 @@ function appendTracks(db, playlistId, userId, inputs) {
   })
 }
 
-export function playlistRoutes(db, authenticate) {
+export function playlistRoutes(db, authenticate, fillArtwork) {
   const router = Router()
   router.use(authenticate)
 
@@ -73,13 +73,14 @@ export function playlistRoutes(db, authenticate) {
     next()
   })
 
-  router.get('/:id', (_request, response) => {
+  router.get('/:id', async (_request, response) => {
     const playlist = response.locals.playlist
     const tracks = db.prepare(`
       SELECT p.id AS itemId, p.position, p.added_at AS addedAt, ${trackColumns}
       FROM playlist_tracks p JOIN tracks t ON t.id = p.track_id
       WHERE p.playlist_id = ? ORDER BY p.position
     `).all(playlist.id)
+    await fillArtwork(tracks)
     response.json({ ...playlist, tracks })
   })
 

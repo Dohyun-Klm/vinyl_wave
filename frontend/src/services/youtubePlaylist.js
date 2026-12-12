@@ -1,5 +1,6 @@
 import { getMediaSource } from '../../../shared/mediaUrls.js'
-import { metadataText, readMediaMetadata } from './mediaMetadata.js'
+import { providerArtwork, readMediaMetadata, youtubeTrackArtwork } from '../../../shared/mediaMetadata.js'
+import { metadataText } from './mediaMetadata.js'
 
 export async function youtubePlaylistTracks(ids, playlistUrl, signal) {
   const uniqueIds = [...new Set(ids.filter(id => typeof id === 'string' && /^[\w-]{11}$/.test(id)))]
@@ -24,8 +25,7 @@ export async function youtubePlaylistTracks(ids, playlistUrl, signal) {
         track.linkOnly = false
       }
       track.artist = metadataText(info?.author_name, 120)
-      const thumbnail = info?.thumbnail_url
-      if (typeof thumbnail === 'string' && thumbnail.startsWith('https://i.ytimg.com/')) track.artworkUrl = thumbnail
+      track.artworkUrl = providerArtwork('youtube', info?.thumbnail_url) ?? youtubeTrackArtwork(track)
     }
   }
   await Promise.all(Array.from({ length: Math.min(6, tracks.length) }, readTracks))

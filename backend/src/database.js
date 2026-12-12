@@ -3,6 +3,7 @@ import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
 const initialMigration = readFileSync(new URL('../migrations/001-initial.sql', import.meta.url), 'utf8')
+const artworkMigration = readFileSync(new URL('../migrations/002-track-artwork.sql', import.meta.url), 'utf8')
 
 export function transaction(db, operation) {
   db.exec('BEGIN IMMEDIATE')
@@ -24,8 +25,9 @@ export function openDatabase(path) {
     db.function('search_text', { deterministic: true }, text => text.normalize('NFKC').toLowerCase())
     transaction(db, () => {
       const { user_version: version } = db.prepare('PRAGMA user_version').get()
-      if (version > 1) throw new Error('Unsupported database version')
+      if (version > 2) throw new Error('Unsupported database version')
       if (version === 0) db.exec(`${initialMigration}\nPRAGMA user_version = 1;`)
+      if (version < 2) db.exec(`${artworkMigration}\nPRAGMA user_version = 2;`)
     })
     return db
   } catch (error) {

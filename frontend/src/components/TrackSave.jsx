@@ -13,7 +13,7 @@ export default function TrackSave({ track, playlists, onClose, onSaved }) {
     if (action.pending || playlists.loading) return
     const { title, artist, album, playlist } = Object.fromEntries(new FormData(event.currentTarget))
     if (!playlist) return
-    const body = track.trackId ? { trackId: track.trackId } : { url: track.sourceUrl, title, artist, album }
+    const body = track.trackId ? { trackId: track.trackId } : { url: track.sourceUrl, title, artist, album, artworkUrl: track.artworkUrl }
     action.run(async () => {
       await apiRequest(`/playlists/${playlist}/tracks`, { method: 'POST', body })
       onSaved()

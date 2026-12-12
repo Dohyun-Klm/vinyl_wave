@@ -1,9 +1,10 @@
 import { getMediaSource } from '../../shared/mediaUrls.js'
+import { providerArtwork, youtubeTrackArtwork } from '../../shared/mediaMetadata.js'
 import { ApiError, fields, integer, requiredText } from './inputs.js'
 
 export const trackColumns = `
   t.id AS trackId, t.platform, t.external_id AS externalId, t.source_url AS sourceUrl,
-  t.title, t.artist, t.album
+  t.title, t.artist, t.album, t.artwork_url AS artworkUrl
 `
 
 export const savedByOwner = `
@@ -25,17 +26,19 @@ export function saveTrack(db, userId, input) {
     return track
   }
 
-  const body = fields(input, ['url', 'title', 'artist', 'album'])
+  const body = fields(input, ['url', 'title', 'artist', 'album', 'artworkUrl'])
   const source = getMediaSource(requiredText(body.url, 2048))
   if (!source) throw new ApiError(400, 'INVALID_MEDIA_URL')
   const title = requiredText(body.title, 150)
   const artist = optionalText(body.artist)
   const album = optionalText(body.album)
+  const artwork = providerArtwork(source.platform, body.artworkUrl) ?? youtubeTrackArtwork(source)
   db.prepare(`
-    INSERT INTO tracks (user_id, platform, external_id, source_url, title, artist, album)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT (user_id, platform, external_id) DO NOTHING
-  `).run(userId, source.platform, source.externalId, source.sourceUrl, title, artist, album)
+    INSERT INTO tracks (user_id, platform, external_id, source_url, title, artist, album, artwork_url)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (user_id, platform, external_id) DO UPDATE SET artwork_url = excluded.artwork_url
+      WHERE tracks.artwork_url IS NULL AND excluded.artwork_url IS NOT NULL
+  `).run(userId, source.platform, source.externalId, source.sourceUrl, title, artist, album, artwork)
   return db.prepare(`
     SELECT ${trackColumns} FROM tracks t WHERE t.user_id = ? AND t.platform = ? AND t.external_id = ?
   `).get(userId, source.platform, source.externalId)
