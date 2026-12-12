@@ -9,6 +9,12 @@ export function adminRoutes(db, authenticate) {
     next()
   })
 
+  function requireMember(id) {
+    const target = db.prepare('SELECT role FROM users WHERE id = ?').get(id)
+    if (!target) throw new ApiError(404, 'NOT_FOUND')
+    if (target.role !== 'user') throw new ApiError(403, 'FORBIDDEN')
+  }
+
   router.get('/stats', (_request, response) => {
     const stats = db.prepare(`
       SELECT (SELECT COUNT(*) FROM users WHERE role = 'user') AS users,
@@ -35,9 +41,7 @@ export function adminRoutes(db, authenticate) {
     const { status } = fields(request.body, ['status'])
     if (status !== 'active' && status !== 'suspended') throw new ApiError(400, 'INVALID_INPUT')
     const user = transaction(db, () => {
-      const target = db.prepare('SELECT role FROM users WHERE id = ?').get(id)
-      if (!target) throw new ApiError(404, 'NOT_FOUND')
-      if (target.role !== 'user') throw new ApiError(403, 'FORBIDDEN')
+      requireMember(id)
       const updated = db.prepare(`
         UPDATE users SET status = ? WHERE id = ?
         RETURNING id, username, nickname, status
@@ -46,6 +50,15 @@ export function adminRoutes(db, authenticate) {
       return updated
     })
     response.json(user)
+  })
+
+  router.delete('/users/:id', (request, response) => {
+    const id = integer(request.params.id)
+    transaction(db, () => {
+      requireMember(id)
+      db.prepare('DELETE FROM users WHERE id = ?').run(id)
+    })
+    response.status(204).end()
   })
 
   return router

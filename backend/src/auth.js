@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { Router } from 'express'
-import { registrationPasswordLength } from '../../shared/registration.js'
+import { administratorPasswordLength, registrationPasswordLength } from '../../shared/registration.js'
 import { transaction } from './database.js'
 import { ApiError, fields, requiredText } from './inputs.js'
 import { hashPassword, matchesPassword } from './passwords.js'
@@ -9,20 +9,23 @@ const cookieName = 'vw_session'
 const sessionLifetime = 7 * 24 * 60 * 60 * 1000
 const usernamePattern = /^[a-z0-9_-]{3,32}$/
 
-function credentials(body, { min = registrationPasswordLength.min, max = 128 } = {}) {
-  const username = requiredText(body.username, 32).toLowerCase()
-  const { password } = body
-  if (!usernamePattern.test(username) || typeof password !== 'string' ||
-      password.length < min || password.length > max || !password.trim()) {
+function validatePassword(password, { min = registrationPasswordLength.min, max = administratorPasswordLength.max } = {}) {
+  if (typeof password !== 'string' || password.length < min || password.length > max || !password.trim()) {
     throw new ApiError(400, 'INVALID_INPUT')
   }
-  return { username, password }
+  return password
+}
+
+function credentials(body, limits) {
+  const username = requiredText(body.username, 32).toLowerCase()
+  if (!usernamePattern.test(username)) throw new ApiError(400, 'INVALID_INPUT')
+  return { username, password: validatePassword(body.password, limits) }
 }
 
 export async function bootstrapAdmin(db, username, password) {
   if (!username && !password) return
   if (!username || !password) throw new Error('Set both ADMIN_USERNAME and ADMIN_PASSWORD')
-  const identity = credentials({ username, password }, { min: 12 })
+  const identity = credentials({ username, password }, administratorPasswordLength)
   const lookup = db.prepare('SELECT role FROM users WHERE username = ?')
   const existing = lookup.get(identity.username)
   if (!existing) {
@@ -90,6 +93,25 @@ export function authentication(db, { secure, adminUsername }) {
     next()
   }
 
+  async function verifyPassword(userId, password) {
+    const saved = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId)
+    if (!await matchesPassword(validatePassword(password), saved?.password_hash)) {
+      throw new ApiError(400, 'INCORRECT_PASSWORD')
+    }
+    return saved.password_hash
+  }
+
+  function changeVerifiedAccount(request, userId, passwordHash, operation) {
+    transaction(db, () => {
+      const active = db.prepare(`
+        SELECT 1 FROM users u JOIN sessions s ON s.user_id = u.id
+        WHERE u.id = ? AND u.password_hash = ? AND u.status = 'active' AND s.id = ? AND s.expires_at > ?
+      `).get(userId, passwordHash, sessionId(request), Date.now())
+      if (!active) throw new ApiError(401, 'UNAUTHENTICATED')
+      operation()
+    })
+  }
+
   router.post('/register', limit(async (request, response) => {
     const body = fields(request.body, ['username', 'password', 'nickname'])
     const { username, password } = credentials(body, registrationPasswordLength)
@@ -114,8 +136,8 @@ export function authentication(db, { secure, adminUsername }) {
     const token = randomBytes(32).toString('base64url')
     const user = transaction(db, () => {
       const active = db.prepare(`
-        SELECT id, username, nickname, role FROM users WHERE id = ? AND status = 'active'
-      `).get(saved.id)
+        SELECT id, username, nickname, role FROM users WHERE id = ? AND password_hash = ? AND status = 'active'
+      `).get(saved.id, saved.password_hash)
       if (!active) throw new ApiError(401, 'INVALID_CREDENTIALS')
       db.prepare('DELETE FROM sessions WHERE id = ? OR expires_at <= ?').run(sessionId(request), now)
       db.prepare('INSERT INTO sessions VALUES (?, ?, ?, ?)').run(tokenHash(token), active.id, now, now + sessionLifetime)
@@ -132,6 +154,30 @@ export function authentication(db, { secure, adminUsername }) {
   router.get('/me', authenticate, (_request, response) => {
     response.json(response.locals.user)
   })
+
+  router.patch('/password', authenticate, limit(async (request, response) => {
+    const { id, role } = response.locals.user
+    const { currentPassword, newPassword } = fields(request.body, ['currentPassword', 'newPassword'])
+    const next = validatePassword(newPassword, role === 'admin' ? administratorPasswordLength : registrationPasswordLength)
+    const previousHash = await verifyPassword(id, currentPassword)
+    const nextHash = await hashPassword(next)
+    changeVerifiedAccount(request, id, previousHash, () => {
+      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(nextHash, id)
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id)
+    })
+    response.clearCookie(cookieName, cookieOptions).status(204).end()
+  }))
+
+  router.delete('/me', authenticate, limit(async (request, response) => {
+    const { id, role } = response.locals.user
+    if (role !== 'user') throw new ApiError(403, 'FORBIDDEN')
+    const { currentPassword } = fields(request.body, ['currentPassword'])
+    const passwordHash = await verifyPassword(id, currentPassword)
+    changeVerifiedAccount(request, id, passwordHash, () => {
+      db.prepare("DELETE FROM users WHERE id = ? AND role = 'user'").run(id)
+    })
+    response.clearCookie(cookieName, cookieOptions).status(204).end()
+  }))
 
   return { router, authenticate }
 }
