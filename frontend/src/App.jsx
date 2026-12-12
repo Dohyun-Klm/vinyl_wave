@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import CafeNav from './components/CafeNav'
 import Entrance from './components/Entrance'
 import ListeningRoom from './components/ListeningRoom'
@@ -10,25 +10,15 @@ import Account from './components/Account'
 import { advanceSession, apiRequest, sessionExpiredEvent } from './services/api'
 import { createPlayback, initialPlayback } from './services/playback'
 import { addToQueue, moveQueueItem, platformNames, playbackLabels, queuePlaylist, trackKey } from './services/playerState'
+import { readRoomPreferences, saveRoomPreferences, turntablePreset } from './services/roomPreferences'
 import './styles/vinyl-player.css'
 import './components/Collection.css'
-
-const turntablePreference = 'vinyl-wave-turntable'
-const turntableStyles = ['c', 'silver', 'copper']
 
 export default function App() {
   const [screen, setScreen] = useState(() => window.location.pathname === '/admin' ? 'admin' : 'entrance')
   const [arriving, setArriving] = useState(false)
-  const [motionPaused, setMotionPaused] = useState(false)
-  const [turntableStyle, setTurntableStyle] = useState(() => {
-    const preset = new URLSearchParams(window.location.search).get('turntable')
-    if (turntableStyles.includes(preset)) return preset
-    try {
-      const saved = localStorage.getItem(turntablePreference)
-      if (turntableStyles.includes(saved)) return saved
-    } catch { /* The default is available without browser storage. */ }
-    return 'silver'
-  })
+  const [roomPreferences, setRoomPreferences] = useState(() => readRoomPreferences(null))
+  const [turntablePreview, setTurntablePreview] = useState(() => turntablePreset(new URLSearchParams(window.location.search).get('turntable')))
   const [user, setUser] = useState(null)
   const [sessionReady, setSessionReady] = useState(false)
   const [notice, setNotice] = useState('')
@@ -39,6 +29,8 @@ export default function App() {
   const focusTarget = useRef()
   const restoreSession = useRef()
   const { track, frame, status, metadata } = playback
+  const { motionPaused } = roomPreferences
+  const turntableStyle = turntablePreview ?? roomPreferences.turntableStyle
   const atEntrance = screen === 'entrance' || (screen === 'admin' && !user)
   const playerDock = screen === 'player' ? track?.platform : undefined
   const displayedTrack = track && metadata ? {
@@ -52,6 +44,14 @@ export default function App() {
   useLayoutEffect(() => { engine.setSuspended(atEntrance) }, [engine, atEntrance])
   useEffect(() => engine.dispose, [engine])
 
+  const clearTurntablePreview = useCallback(() => {
+    setTurntablePreview(null)
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has('turntable')) return
+    url.searchParams.delete('turntable')
+    window.history.replaceState(window.history.state, '', url)
+  }, [])
+
   useEffect(() => {
     const controller = new AbortController()
     restoreSession.current = controller
@@ -59,6 +59,7 @@ export default function App() {
       .then(account => {
         if (controller.signal.aborted) return
         setUser(account)
+        setRoomPreferences(readRoomPreferences(account.id))
         setScreen(current => current === 'entrance' ? 'room' : current)
       })
       .catch(() => {})
@@ -70,6 +71,8 @@ export default function App() {
     function expireSession() {
       advanceSession()
       setUser(null)
+      setRoomPreferences(readRoomPreferences(null))
+      clearTurntablePreview()
       setSaveDraft(null)
       setQueue([])
       engine.reset()
@@ -80,7 +83,7 @@ export default function App() {
     }
     window.addEventListener(sessionExpiredEvent, expireSession)
     return () => window.removeEventListener(sessionExpiredEvent, expireSession)
-  }, [engine])
+  }, [clearTurntablePreview, engine])
 
   useEffect(() => {
     function restoreRoute() {
@@ -116,6 +119,8 @@ export default function App() {
     restoreSession.current?.abort()
     setSessionReady(true)
     setUser(account)
+    setRoomPreferences(readRoomPreferences(account?.id))
+    if (account) clearTurntablePreview()
     setNotice('')
     if (account && screen === 'admin') goTo('admin', 'admin-heading')
     else if (account && saveDraft) goTo('library', 'track-save-title')
@@ -125,6 +130,8 @@ export default function App() {
   function exit(message = '') {
     advanceSession()
     setUser(null)
+    setRoomPreferences(readRoomPreferences(null))
+    clearTurntablePreview()
     setNotice(message)
     setSaveDraft(null)
     engine.reset()
@@ -175,14 +182,15 @@ export default function App() {
     }
   }
 
+  function updateRoomPreferences(changes) {
+    const next = { ...roomPreferences, ...changes }
+    setRoomPreferences(next)
+    saveRoomPreferences(user?.id, next)
+  }
+
   function changeTurntable(style) {
-    setTurntableStyle(style)
-    const url = new URL(window.location.href)
-    if (url.searchParams.has('turntable')) {
-      url.searchParams.set('turntable', style)
-      window.history.replaceState(window.history.state, '', url)
-    }
-    try { localStorage.setItem(turntablePreference, style) } catch { /* The choice still applies for this visit. */ }
+    clearTurntablePreview()
+    updateRoomPreferences({ turntableStyle: style })
   }
 
   if (screen === 'admin' && !sessionReady) {
@@ -221,7 +229,7 @@ export default function App() {
             onSeek={engine.seek}
             onVolume={engine.volume}
             motionPaused={motionPaused}
-            onToggleMotion={() => setMotionPaused(paused => !paused)}
+            onToggleMotion={() => updateRoomPreferences({ motionPaused: !motionPaused })}
             onOpenShelf={() => goTo('library', 'library-heading')}
             onOpenDeck={() => goTo('player', 'player-heading')}
           />
