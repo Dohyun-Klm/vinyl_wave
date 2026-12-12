@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { registrationPasswordLength } from '../../../shared/registration.js'
 import { apiErrorMessage, apiRequest } from '../services/api'
 
 const errors = {
@@ -64,9 +65,11 @@ export default function Entrance({ onEnter, notice, onBrowse = () => onEnter(nul
             비밀번호
             <input id="entrance-password" name="password" type="password"
               autoComplete={registering ? 'new-password' : 'current-password'} required
-              minLength={registering ? 12 : undefined} maxLength={128} />
+              minLength={registering ? registrationPasswordLength.min : undefined}
+              maxLength={registering ? registrationPasswordLength.max : 128}
+              aria-describedby={registering ? 'registration-hint' : undefined} />
           </label>
-          {registering && <p className="muted">아이디는 영문·숫자·밑줄·하이픈으로, 비밀번호는 12자 이상으로 입력해 주세요.</p>}
+          {registering && <p className="muted" id="registration-hint">아이디는 영문·숫자·밑줄·하이픈으로, 비밀번호는 {registrationPasswordLength.min}~{registrationPasswordLength.max}자로 입력해 주세요.</p>}
           {error && <p className="form-error" role="alert">{error}</p>}
           <button className="button-primary" disabled={pending}>{pending ? '확인 중…' : registering ? '가입하기' : '로그인'}</button>
         </form>

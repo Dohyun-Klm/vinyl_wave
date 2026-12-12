@@ -3,7 +3,7 @@ import { createApp } from '../../src/app.js'
 import { openDatabase } from '../../src/database.js'
 
 export const origin = 'http://localhost:5173'
-export const password = 'local test password 07'
+export const password = 'local test pass'
 
 export function fixture(context, options) {
   const db = openDatabase(':memory:')

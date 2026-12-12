@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import request from 'supertest'
 import { createApp } from '../src/app.js'
 import { bootstrapAdmin } from '../src/auth.js'
+import { hashPassword } from '../src/passwords.js'
 import { fixture, member, origin, password, write } from './fixtures/api.js'
 
 const credentials = { username: 'listener', password }
@@ -45,6 +46,20 @@ test('login rotates the token, logout revokes it, and expired sessions are refus
   await api.get('/api/v1/auth/me').set('Cookie', third.headers['set-cookie'][0].split(';')[0]).expect(401)
 })
 
+test('registration accepts 8–16 characters and existing longer passwords still work for login', async context => {
+  const { db, api } = fixture(context)
+  for (const [length, status] of [[7, 400], [8, 201], [16, 201], [17, 400]]) {
+    const entry = { username: `listener-${length}`, password: 'x'.repeat(length) }
+    await write(api, 'post', '/auth/register', { ...entry, nickname: 'Listener' }).expect(status)
+    if (status === 201) await write(api, 'post', '/auth/login', entry).expect(200)
+  }
+
+  const legacy = { username: 'legacy', password: 'longer existing password' }
+  db.prepare('INSERT INTO users (username, password_hash, nickname, created_at) VALUES (?, ?, ?, ?)')
+    .run(legacy.username, await hashPassword(legacy.password), 'Legacy', Date.now())
+  await write(api, 'post', '/auth/login', legacy).expect(200)
+})
+
 test('production requires an HTTPS origin and issues a Secure session cookie', async context => {
   const { db } = fixture(context)
   assert.throws(() => createApp(db, { secure: true }), /HTTPS APP_ORIGIN/)
@@ -67,10 +82,12 @@ test('administrator bootstrap is idempotent and refuses promotion of an existing
   const { db, app } = fixture(context)
   await member(app, 'listener')
   await assert.rejects(bootstrapAdmin(db, 'listener', password), /conflicts/)
-  await bootstrapAdmin(db, 'admin', password)
+  await assert.rejects(bootstrapAdmin(db, 'admin', 'shortpass'))
+  const adminPassword = 'local administrator password'
+  await bootstrapAdmin(db, 'admin', adminPassword)
   await bootstrapAdmin(db, 'admin', 'different bootstrap password')
   const agent = request.agent(app)
-  const login = await write(agent, 'post', '/auth/login', { username: 'admin', password }).expect(200)
+  const login = await write(agent, 'post', '/auth/login', { username: 'admin', password: adminPassword }).expect(200)
   assert.equal(login.body.role, 'admin')
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM users WHERE username = 'admin'").get().count, 1)
 })

@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { Router } from 'express'
+import { registrationPasswordLength } from '../../shared/registration.js'
 import { transaction } from './database.js'
 import { ApiError, fields, requiredText } from './inputs.js'
 import { hashPassword, matchesPassword } from './passwords.js'
@@ -8,11 +9,11 @@ const cookieName = 'vw_session'
 const sessionLifetime = 7 * 24 * 60 * 60 * 1000
 const usernamePattern = /^[a-z0-9_-]{3,32}$/
 
-function credentials(body) {
+function credentials(body, { min = registrationPasswordLength.min, max = 128 } = {}) {
   const username = requiredText(body.username, 32).toLowerCase()
   const { password } = body
   if (!usernamePattern.test(username) || typeof password !== 'string' ||
-      password.length < 12 || password.length > 128 || !password.trim()) {
+      password.length < min || password.length > max || !password.trim()) {
     throw new ApiError(400, 'INVALID_INPUT')
   }
   return { username, password }
@@ -21,7 +22,7 @@ function credentials(body) {
 export async function bootstrapAdmin(db, username, password) {
   if (!username && !password) return
   if (!username || !password) throw new Error('Set both ADMIN_USERNAME and ADMIN_PASSWORD')
-  const identity = credentials({ username, password })
+  const identity = credentials({ username, password }, { min: 12 })
   const lookup = db.prepare('SELECT role FROM users WHERE username = ?')
   const existing = lookup.get(identity.username)
   if (!existing) {
@@ -91,7 +92,7 @@ export function authentication(db, { secure, adminUsername }) {
 
   router.post('/register', limit(async (request, response) => {
     const body = fields(request.body, ['username', 'password', 'nickname'])
-    const { username, password } = credentials(body)
+    const { username, password } = credentials(body, registrationPasswordLength)
     const nickname = requiredText(body.nickname, 40)
     if (username === 'admin' || username === adminUsername) throw new ApiError(409, 'USERNAME_UNAVAILABLE')
     const hash = await hashPassword(password)
