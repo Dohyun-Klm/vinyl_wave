@@ -18,7 +18,7 @@ export function createApp(db, { origin, secure = false, adminUsername, trustProx
 
   const app = express()
   app.disable('x-powered-by')
-  if (trustProxy) app.set('trust proxy', trustProxy)
+  if (trustProxy) app.set('trust proxy', trustProxy === '2' ? 2 : trustProxy)
 
   app.get('/api/health', (_request, response) => {
     response.set('Cache-Control', 'no-store').json({ status: 'ok' })

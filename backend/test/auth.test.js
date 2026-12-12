@@ -78,6 +78,25 @@ test('credential endpoint rate limits repeated attempts and JSON size is bounded
   assert.ok(Number(blocked.headers['retry-after']) > 0)
 })
 
+test('the OCI proxy path rate limits clients independently', async context => {
+  const { api } = fixture(context, { trustProxy: '2' })
+  const attempt = address => api.post('/api/v1/auth/login').set('Origin', origin)
+    .set('X-Forwarded-For', `${address}, 172.20.0.1`).send({})
+
+  for (let i = 0; i < 10; i += 1) await attempt('192.0.2.1').expect(400)
+  await attempt('192.0.2.1').expect(429)
+  await attempt('192.0.2.2').expect(400)
+})
+
+test('direct requests ignore forwarded addresses when proxy trust is unset', async context => {
+  const { api } = fixture(context)
+  const attempt = address => api.post('/api/v1/auth/login').set('Origin', origin)
+    .set('X-Forwarded-For', address).send({})
+
+  for (let i = 1; i <= 10; i += 1) await attempt(`192.0.2.${i}`).expect(400)
+  await attempt('192.0.2.11').expect(429)
+})
+
 test('administrator bootstrap is idempotent and refuses promotion of an existing member', async context => {
   const { db, app } = fixture(context)
   await member(app, 'listener')

@@ -73,7 +73,9 @@ SSH 터널에서 회원 로그인, 재생목록과 공용·개인 저장곡, 실
 
 ## HTTPS 공개
 
-발표 기간과 도메인을 확정한 뒤 별도로 승인받는다. `.env`의 `NODE_ENV=production`과 실제 HTTPS `APP_ORIGIN`을 지정하고, 프록시 경로를 확인한 뒤 필요한 경우에만 `TRUST_PROXY`를 설정한다. Caddy의 전용 사이트 설정은 기존 운영 구조를 확인한 뒤 [예시](caddy.example)에 맞춰 추가한다. Caddy 설정 백업, 검증, 리로드를 거쳐 HTTPS 상태 API, Secure 세션 쿠키, 재생, 저장과 기존 서비스 응답을 확인한다. DNS 변경은 전용 레코드가 필요한 경우에만 시행한다.
+발표 기간과 도메인을 확정한 뒤 별도로 승인받는다. `.env`의 `NODE_ENV=production`과 실제 HTTPS `APP_ORIGIN`을 지정한다. OCI Compose는 공개 경로인 Caddy → Nginx → Express에 맞춰 `TRUST_PROXY`를 기본값 `2`로 설정한다. Caddy는 외부 요청의 전달 주소를 재작성하고, Nginx는 프록시 주소를 추가한다. 프론트엔드 포트는 호스트 루프백에, Express는 전용 Compose 네트워크에 바인딩한다. 공개 요청이 Caddy를 거치도록 유지하며 프록시 토폴로지가 바뀌면 `TRUST_PROXY`를 실제 신뢰 프록시 IP나 CIDR에 맞춘다. [Express 프록시 동작](https://expressjs.com/en/guide/behind-proxies/) · [Caddy 전달 헤더](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#defaults)
+
+Caddy의 전용 사이트 설정은 기존 운영 구조를 확인한 뒤 [예시](caddy.example)에 맞춰 추가한다. Caddy 설정 백업, 검증, 리로드를 거쳐 HTTPS 상태 API, Secure 세션 쿠키, 재생, 저장과 기존 서비스 응답을 확인한다. DNS 변경은 전용 레코드가 필요한 경우에만 시행한다.
 
 ## 이후 업데이트와 롤백
 
