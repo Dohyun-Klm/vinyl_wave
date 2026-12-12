@@ -42,11 +42,7 @@ export default function Turntable({ track, status = 'idle', position = 0, durati
     }
   }, [view, useSilverModel])
 
-  const fallback = useSilverModel ? `/scenes/silver-turntable-${view}.webp` : '/scenes/oak-turntable-fallback.webp'
-
   return (
-    <span className="turntable" data-view={view} data-status={status} data-model={useSilverModel ? 'silver' : undefined} aria-hidden="true" ref={host}>
-      <img className="turntable-fallback" src={fallback} alt="" draggable="false" />
-    </span>
+    <span className="turntable" data-view={view} data-status={status} aria-hidden="true" ref={host} />
   )
 }

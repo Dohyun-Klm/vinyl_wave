@@ -9,28 +9,16 @@
 
 .turntable[data-view='room'] { aspect-ratio: 2.18; }
 
-.turntable canvas, .turntable-fallback {
+.turntable canvas {
   position: absolute;
   display: block;
   width: 100%;
   height: 100%;
   inset: 0;
+  visibility: hidden;
 }
 
-.turntable canvas { visibility: hidden; }
 .turntable[data-renderer='webgl'] canvas { visibility: visible; }
-.turntable[data-renderer='webgl'] .turntable-fallback { visibility: hidden; }
-
-.turntable-fallback {
-  object-fit: contain;
-  padding: 4% 5%;
-  filter: drop-shadow(0 .38rem .48rem var(--depth));
-}
-
-.turntable[data-model='silver'] .turntable-fallback {
-  padding: 0;
-  filter: none;
-}
 
 .cover-small img, .library-cover img {
   display: block;
