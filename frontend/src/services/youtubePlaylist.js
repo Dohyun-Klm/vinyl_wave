@@ -1,5 +1,5 @@
 import { getMediaSource } from '../../../shared/mediaUrls.js'
-import { providerArtwork, readMediaMetadata, youtubeTrackArtwork } from '../../../shared/mediaMetadata.js'
+import { providerArtwork, readMediaMetadata, youtubeArtist, youtubeTrackArtwork } from '../../../shared/mediaMetadata.js'
 import { metadataText } from './mediaMetadata.js'
 
 export async function youtubePlaylistTracks(ids, playlistUrl, signal) {
@@ -24,7 +24,7 @@ export async function youtubePlaylistTracks(ids, playlistUrl, signal) {
         track.title = title
         track.linkOnly = false
       }
-      track.artist = metadataText(info?.author_name, 120)
+      track.artist = youtubeArtist(info?.author_name)
       track.artworkUrl = providerArtwork('youtube', info?.thumbnail_url) ?? youtubeTrackArtwork(track)
     }
   }

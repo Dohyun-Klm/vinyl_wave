@@ -1,5 +1,5 @@
 import { getMediaSource } from '../../../shared/mediaUrls.js'
-import { providerArtwork, readMediaMetadata, youtubeTrackArtwork } from '../../../shared/mediaMetadata.js'
+import { providerArtwork, readMediaMetadata, youtubeMetadataArtist, youtubeTrackArtwork } from '../../../shared/mediaMetadata.js'
 
 export function metadataText(value, limit) {
   return typeof value === 'string' ? value.trim().slice(0, limit) : ''
@@ -8,10 +8,13 @@ export function metadataText(value, limit) {
 export async function enrichLinkedTrack(track, signal) {
   if (!track.linkOnly) return track
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(4000)])
+  const source = getMediaSource(track.sourceUrl) ?? track
   const info = await readMediaMetadata(track.platform, track.sourceUrl, deadline)
-  const artist = metadataText(info?.author_name, 120)
+  const artist = track.platform === 'youtube'
+    ? await youtubeMetadataArtist(source, info, deadline)
+    : metadataText(info?.author_name, 120)
   const title = providerTitle(track.platform, info)
-  const artworkUrl = providerArtwork(track.platform, info?.thumbnail_url) ?? track.artworkUrl ?? youtubeTrackArtwork(getMediaSource(track.sourceUrl) ?? track)
+  const artworkUrl = providerArtwork(track.platform, info?.thumbnail_url) ?? track.artworkUrl ?? youtubeTrackArtwork(source)
   return {
     ...track,
     title: metadataText(title, 150) || track.title,

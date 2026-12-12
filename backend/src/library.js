@@ -8,7 +8,12 @@ const maxShared = 500
 
 function publishTrack(db, userId, track) {
   const existing = db.prepare('SELECT id FROM shared_tracks WHERE track_id = ?').get(track.trackId)
-  if (existing) return { status: 200, sharedId: existing.id }
+  if (existing) {
+    if (track.platform === 'youtube' && track.artist) {
+      db.prepare("UPDATE shared_tracks SET artist = ? WHERE id = ? AND artist = ''").run(track.artist, existing.id)
+    }
+    return { status: 200, sharedId: existing.id }
+  }
   const { count } = db.prepare(`
     SELECT COUNT(*) AS count FROM shared_tracks s JOIN tracks t ON t.id = s.track_id WHERE t.user_id = ?
   `).get(userId)
@@ -35,7 +40,7 @@ function matchingTracks(alias) {
   return `instr(search_text(${alias}.title || char(10) || ${alias}.artist || char(10) || ${alias}.album), search_text(?)) > 0`
 }
 
-export function libraryRoutes(db, authenticate, fillArtwork) {
+export function libraryRoutes(db, authenticate, fillMetadata) {
   const router = Router()
 
   router.get('/mine', authenticate, async (request, response) => {
@@ -46,7 +51,7 @@ export function libraryRoutes(db, authenticate, fillArtwork) {
       WHERE t.user_id = ? AND (${savedByOwner}) AND ${matchingTracks('t')}
       ORDER BY t.id DESC LIMIT ? OFFSET ?
     `).all(response.locals.user.id, ...searchParameters(request))
-    await fillArtwork(tracks)
+    await fillMetadata(tracks)
     response.json(tracks)
   })
 
@@ -92,7 +97,7 @@ export function libraryRoutes(db, authenticate, fillArtwork) {
       SELECT trackId, platform, externalId, sourceUrl, title, artist, album, artworkUrl
       FROM matched WHERE rank = 1 ORDER BY id DESC LIMIT ? OFFSET ?
     `).all(...searchParameters(request))
-    await fillArtwork(tracks)
+    await fillMetadata(tracks)
     response.json(tracks.map(({ trackId: _trackId, ...track }) => track))
   })
 
@@ -101,7 +106,7 @@ export function libraryRoutes(db, authenticate, fillArtwork) {
     const userId = response.locals.user.id
     const record = transaction(db, () => {
       const track = db.prepare(`
-        SELECT t.id AS trackId, t.title, t.artist, t.album FROM tracks t WHERE t.id = ? AND t.user_id = ?
+        SELECT t.id AS trackId, t.platform, t.title, t.artist, t.album FROM tracks t WHERE t.id = ? AND t.user_id = ?
           AND (${savedByOwner})
       `).get(trackId, userId)
       if (!track) throw new ApiError(404, 'NOT_FOUND')

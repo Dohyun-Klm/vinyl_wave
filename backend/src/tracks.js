@@ -1,5 +1,5 @@
 import { getMediaSource } from '../../shared/mediaUrls.js'
-import { providerArtwork, youtubeTrackArtwork } from '../../shared/mediaMetadata.js'
+import { providerArtwork, youtubeArtist, youtubeTrackArtwork } from '../../shared/mediaMetadata.js'
 import { ApiError, fields, integer, requiredText } from './inputs.js'
 
 export const trackColumns = `
@@ -30,14 +30,18 @@ export function saveTrack(db, userId, input) {
   const source = getMediaSource(requiredText(body.url, 2048))
   if (!source) throw new ApiError(400, 'INVALID_MEDIA_URL')
   const title = requiredText(body.title, 150)
-  const artist = optionalText(body.artist)
+  const submittedArtist = optionalText(body.artist)
+  const artist = source.platform === 'youtube' ? youtubeArtist(submittedArtist) : submittedArtist
   const album = optionalText(body.album)
   const artwork = providerArtwork(source.platform, body.artworkUrl) ?? youtubeTrackArtwork(source)
   db.prepare(`
     INSERT INTO tracks (user_id, platform, external_id, source_url, title, artist, album, artwork_url)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT (user_id, platform, external_id) DO UPDATE SET artwork_url = excluded.artwork_url
-      WHERE tracks.artwork_url IS NULL AND excluded.artwork_url IS NOT NULL
+    ON CONFLICT (user_id, platform, external_id) DO UPDATE SET
+      artwork_url = COALESCE(tracks.artwork_url, excluded.artwork_url),
+      artist = CASE WHEN tracks.platform = 'youtube' AND tracks.artist = '' THEN excluded.artist ELSE tracks.artist END
+    WHERE (tracks.artwork_url IS NULL AND excluded.artwork_url IS NOT NULL)
+      OR (tracks.platform = 'youtube' AND tracks.artist = '' AND excluded.artist <> '')
   `).run(userId, source.platform, source.externalId, source.sourceUrl, title, artist, album, artwork)
   return db.prepare(`
     SELECT ${trackColumns} FROM tracks t WHERE t.user_id = ? AND t.platform = ? AND t.external_id = ?

@@ -20,9 +20,28 @@ test('SoundCloud sets expand to unique shareable tracks in the original order', 
 
 test('a linked song uses provider metadata when available and retains its playable link', async context => {
   const artworkUrl = 'https://i.ytimg.com/vi/12s3TIigzeI/hqdefault.jpg'
-  context.mock.method(globalThis, 'fetch', async () => Response.json({ title: 'Track name', author_name: 'Artist', thumbnail_url: artworkUrl }))
+  context.mock.method(globalThis, 'fetch', async () => Response.json({ title: 'Track name', author_name: 'Artist - Topic', thumbnail_url: artworkUrl }))
   const track = { platform: 'youtube', linkOnly: true, sourceUrl: 'https://www.youtube.com/watch?v=12s3TIigzeI', title: 'YouTube 영상' }
   assert.deepEqual(await enrichLinkedTrack(track, new AbortController().signal), { ...track, title: 'Track name', artist: 'Artist', artworkUrl })
+})
+
+test('a YouTube Music album uses its representative track to fill a missing artist', async context => {
+  const sourceUrl = 'https://www.youtube.com/playlist?list=OLAK5uy_nhoT6fJhtkY9B0hIDbykwVB9diLB15S_0'
+  const artworkUrl = 'https://i.ytimg.com/vi/BB_VsXyF02I/hqdefault.jpg'
+  const requests = []
+  context.mock.method(globalThis, 'fetch', async input => {
+    const url = new URL(input).searchParams.get('url')
+    requests.push(url)
+    return Response.json(url === sourceUrl
+      ? { title: 'Every letter I sent you.', thumbnail_url: artworkUrl }
+      : { title: 'Intro', author_name: 'Yerin Baek - Topic' })
+  })
+
+  const track = { platform: 'youtube', linkOnly: true, sourceUrl, title: 'YouTube 앨범' }
+  assert.deepEqual(await enrichLinkedTrack(track, new AbortController().signal), {
+    ...track, title: 'Every letter I sent you.', artist: 'Yerin Baek', artworkUrl,
+  })
+  assert.deepEqual(requests, [sourceUrl, 'https://www.youtube.com/watch?v=BB_VsXyF02I'])
 })
 
 test('a linked SoundCloud collection keeps its original URL and removes the duplicate artist credit', async context => {

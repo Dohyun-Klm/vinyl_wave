@@ -230,3 +230,29 @@ test('legacy covers are filled from the provider and kept with the saved metadat
   assert.equal(personal[0].artworkUrl, artworkUrl)
   assert.equal(lookup.mock.callCount(), 1)
 })
+
+test('YouTube album artists are restored in both shelves and become searchable', async context => {
+  const { app, api, db } = fixture(context)
+  const { agent } = await member(app, 'album_listener')
+  const url = 'https://www.youtube.com/playlist?list=OLAK5uy_n-XFYK4tS3_1JWETImr_Y5nmu0IGkQaxI'
+  const artworkUrl = 'https://i.ytimg.com/vi/rPzd-VRCHBY/hqdefault.jpg'
+  const title = '김현철 Vol.1 (오랜만에/동네)'
+  const song = { ...kindOfBlue, title: '가로수 그늘아래 서면', artist: 'Lee Moon Sae' }
+  await write(agent, 'post', '/library/saved', { tracks: [{ url, title, artworkUrl }, song] }).expect(200)
+  db.exec("UPDATE tracks SET artist = 'Lee Moon Sae - Topic' WHERE title = '가로수 그늘아래 서면'")
+  db.exec("UPDATE shared_tracks SET artist = 'Lee Moon Sae - Topic' WHERE title = '가로수 그늘아래 서면'")
+
+  const urls = []
+  context.mock.method(globalThis, 'fetch', async input => {
+    const lookup = new URL(input).searchParams.get('url')
+    urls.push(lookup)
+    return Response.json(lookup === url ? { thumbnail_url: artworkUrl } : { author_name: 'Kim Hyun Chul - Topic' })
+  })
+
+  const { body: shelf } = await api.get('/api/v1/library/shared').expect(200)
+  assert.deepEqual(shelf.map(item => item.artist), ['Lee Moon Sae', 'Kim Hyun Chul'])
+  await api.get('/api/v1/library/shared').query({ q: 'Kim Hyun Chul' }).expect(200, [shelf[1]])
+  const { body: personal } = await agent.get('/api/v1/library/mine').query({ q: 'Kim Hyun Chul' }).expect(200)
+  assert.equal(personal[0].artist, 'Kim Hyun Chul')
+  assert.deepEqual(urls, [url, 'https://www.youtube.com/watch?v=rPzd-VRCHBY'])
+})
