@@ -180,6 +180,23 @@ export function refineTurntableMaterials(deck) {
   }
 }
 
+export function applyBlackTurntableFinish(deck) {
+  const { meshes } = deck.userData.sculptRuntime
+  const [apron, top, edge] = meshes.plinth.material
+  for (const [surface, color] of [[apron, 0x464749], [top, 0x292a2b], [edge, 0x3a3b3d]]) {
+    surface.color.set(color)
+    surface.metalness = .33
+    surface.roughness = .62
+    surface.envMapIntensity = .65
+  }
+  const platter = meshes.platter.material
+  for (const id of ['platter-lower-ring', 'platter-middle-ring', 'platter-upper-ring',
+    'strobe-lower-dots', 'strobe-upper-dots', 'spindle', 'spindle-domed-tip']) {
+    meshes[id].material = platter
+  }
+  meshes.label.material.color.set(0x272829)
+}
+
 export function makeReviewReflection(renderer) {
   const studio = new Scene()
   studio.background = new Color(0x5c5750)

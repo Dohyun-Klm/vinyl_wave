@@ -2,7 +2,7 @@ import { Box3, CanvasTexture, Group, SRGBColorSpace, Vector3 } from 'three'
 import { paintLabelArtwork } from '../turntableLabel.js'
 import { createSculptModel } from './sculpt-turntable.generated.ts'
 import { refineTurntableForm } from './sculpt-turntable-form.js'
-import { makeTurntableContactShadow, makeTurntableMetalLights, refineTurntableMaterials } from './sculpt-turntable-lookdev.js'
+import { applyBlackTurntableFinish, makeTurntableContactShadow, makeTurntableMetalLights, refineTurntableMaterials } from './sculpt-turntable-lookdev.js'
 
 export async function makeSilverTurntable({ cafe = false } = {}) {
   const deck = refineTurntableForm(createSculptModel())
@@ -16,12 +16,12 @@ export async function makeSilverTurntable({ cafe = false } = {}) {
   refineTurntableMaterials(deck)
   const { nodes, meshes } = runtime
   if (cafe) {
-    // The café's bounced light is softer than the studio lights used for the model review.
+    applyBlackTurntableFinish(deck)
     const vinyl = meshes.record.material
     vinyl.bumpScale = .030
-    vinyl.envMapIntensity = .58
-    vinyl.roughness = .21
-    vinyl.specularIntensity = .61
+    vinyl.envMapIntensity = .48
+    vinyl.roughness = .34
+    vinyl.specularIntensity = .52
     vinyl.anisotropy = .25
   }
   const lp = new Group()
