@@ -54,6 +54,52 @@ test('starts only after the current frame is visible and reacts to real playback
   assert.deepEqual(f.calls, [['play'], ['seek', 30], ['volume', 35], ['pause']])
 })
 
+test('space pauses and resumes the same track without toggling on key repeat', context => {
+  const f = fixture(context)
+  assert.equal(f.engine.shortcut(' '), false)
+  f.engine.select(first)
+  f.ready()
+  f.event('visible', true)
+  f.event('playing')
+  f.event('sample', { position: 14, duration: 60 })
+  const frame = f.state.frame
+
+  assert.equal(f.engine.shortcut(' '), true)
+  f.event('paused')
+  assert.equal(f.engine.shortcut(' ', true), true)
+  assert.deepEqual(f.calls, [['play'], ['pause']])
+
+  assert.equal(f.engine.shortcut(' '), true)
+  f.event('playing')
+  assert.deepEqual(f.calls, [['play'], ['pause'], ['play']])
+  assert.equal(f.state.frame, frame)
+  assert.equal(f.state.position, 14)
+})
+
+test('arrow shortcuts adjust live volume and position in steps of five within their bounds', context => {
+  const f = fixture(context)
+  f.engine.select(first)
+  assert.equal(f.engine.shortcut('ArrowDown'), false)
+  assert.equal(f.engine.shortcut('ArrowRight'), false)
+  f.ready()
+  f.event('visible', true)
+  f.event('playing')
+  f.event('sample', { position: 2, duration: 8, volume: 98 })
+
+  f.engine.shortcut('ArrowLeft')
+  f.engine.shortcut('ArrowRight')
+  f.engine.shortcut('ArrowRight', true)
+  f.engine.shortcut('ArrowUp')
+  f.engine.shortcut('ArrowDown')
+  f.engine.volume(3)
+  f.engine.shortcut('ArrowDown')
+  assert.deepEqual(f.calls, [['play'], ['seek', 0], ['seek', 5], ['seek', 8], ['volume', 100], ['volume', 95], ['volume', 3], ['volume', 0]])
+  assert.equal(f.engine.shortcut('x'), false)
+  f.engine.stop()
+  assert.equal(f.engine.shortcut('ArrowUp'), false)
+  assert.equal(f.engine.shortcut('ArrowLeft'), false)
+})
+
 test('suspending for sign-in pauses the same player and preserves its position and volume', context => {
   const f = fixture(context)
   f.engine.select(first)

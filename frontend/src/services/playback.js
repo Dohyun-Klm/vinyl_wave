@@ -1,4 +1,4 @@
-import { queueNeighbors, trackKey } from './playerState.js'
+import { playbackControls, queueNeighbors, trackKey } from './playerState.js'
 
 export const initialPlayback = {
   track: null, frame: null, status: 'idle', ready: false, seekable: false,
@@ -178,6 +178,46 @@ export function createPlayback(onChange) {
     start(current)
   }
 
+  function pause() {
+    if (!current || current.finished) return
+    current.pausedByUser = true
+    current.wantsPlay = false
+    clearTimeout(current.timer)
+    current.adapter?.pause()
+  }
+
+  function seek(seconds) {
+    if (!current?.adapter || !current.hasPlayed || current.finished || !state.duration || !Number.isFinite(seconds)) return
+    const position = bounded(seconds, state.duration)
+    current.adapter.seek(position)
+    update({ position })
+  }
+
+  function shortcut(key, repeat) {
+    const controls = playbackControls(state)
+    switch (key) {
+      case ' ':
+        if (!controls.canToggle) return false
+        if (!repeat) {
+          if (controls.pause) pause()
+          else play()
+        }
+        return true
+      case 'ArrowUp':
+      case 'ArrowDown':
+        if (!controls.canSetVolume) return false
+        volume((state.volume ?? 100) + (key === 'ArrowUp' ? 5 : -5))
+        return true
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        if (!controls.canSeek) return false
+        seek(state.position + (key === 'ArrowRight' ? 5 : -5))
+        return true
+      default:
+        return false
+    }
+  }
+
   return {
     receive,
     setQueue(items) {
@@ -219,13 +259,7 @@ export function createPlayback(onChange) {
       if (state.track?.linkOnly && !track.linkOnly && trackKey(state.track) === trackKey(track)) update({ track })
     },
     play,
-    pause() {
-      if (!current || current.finished) return
-      current.pausedByUser = true
-      current.wantsPlay = false
-      clearTimeout(current.timer)
-      current.adapter?.pause()
-    },
+    pause,
     stop() {
       release()
       update({ ...initialPlayback, track: state.track, volume: state.volume, removedIndex: state.removedIndex, status: 'stopped' })
@@ -235,12 +269,8 @@ export function createPlayback(onChange) {
       update(initialPlayback)
     },
     dispose: release,
-    seek(seconds) {
-      if (!current?.adapter || !current.hasPlayed || current.finished || !state.duration || !Number.isFinite(seconds)) return
-      const position = bounded(seconds, state.duration)
-      current.adapter.seek(position)
-      update({ position })
-    },
+    seek,
     volume,
+    shortcut,
   }
 }

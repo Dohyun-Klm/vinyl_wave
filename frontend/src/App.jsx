@@ -17,6 +17,8 @@ import { youtubePlaylistTracks } from './services/youtubePlaylist'
 import './styles/vinyl-player.css'
 import './components/Collection.css'
 
+const keyboardControl = 'button, input, select, textarea, a[href], summary, iframe, [contenteditable]'
+
 export default function App() {
   const [screen, setScreen] = useState(() => window.location.pathname === '/admin' ? 'admin' : 'entrance')
   const [arriving, setArriving] = useState(false)
@@ -44,6 +46,7 @@ export default function App() {
   const { motionPaused } = roomPreferences
   const turntableStyle = turntablePreview ?? roomPreferences.turntableStyle
   const atEntrance = screen === 'entrance' || (screen === 'admin' && !user)
+  const shortcutsEnabled = !arriving && (screen === 'room' || screen === 'player')
   const playerDock = screen === 'player' ? track?.platform : undefined
   const displayedTrack = track && metadata ? {
     ...track,
@@ -305,6 +308,17 @@ export default function App() {
     updateRoomPreferences({ turntableStyle: style })
   }
 
+  function focusPlaybackSurface(event) {
+    if (event.target.closest(keyboardControl)) return
+    event.currentTarget.focus({ preventScroll: true })
+  }
+
+  function handlePlaybackKey(event) {
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
+        event.nativeEvent.isComposing || event.target.closest(keyboardControl)) return
+    if (engine.shortcut(event.key, event.repeat)) event.preventDefault()
+  }
+
   if (screen === 'admin' && !sessionReady) {
     return <main className="cafe"><p className="account-status" role="status">로그인 상태를 확인하는 중…</p></main>
   }
@@ -336,7 +350,10 @@ export default function App() {
           <OfficialPlayer frame={collectionFrame} onEvent={receiveCollection} readPlaylist />
         </section>
       )}
-      <main className="cafe-main" hidden={atEntrance} data-screen={atEntrance ? undefined : screen} data-player-dock={playerDock}>
+      <main className="cafe-main" hidden={atEntrance} data-screen={atEntrance ? undefined : screen} data-player-dock={playerDock}
+        tabIndex={shortcutsEnabled ? -1 : undefined} onClick={shortcutsEnabled ? focusPlaybackSurface : undefined}
+        onKeyDown={shortcutsEnabled ? handlePlaybackKey : undefined}
+        aria-keyshortcuts={shortcutsEnabled ? 'Space ArrowUp ArrowDown ArrowLeft ArrowRight' : undefined}>
         {screen === 'room' && (
           <ListeningRoom
             arriving={arriving}

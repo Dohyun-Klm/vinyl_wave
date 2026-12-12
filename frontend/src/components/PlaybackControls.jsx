@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { queueNeighbors } from '../services/playerState'
+import { playbackControls, queueNeighbors } from '../services/playerState'
 
 const icons = {
   previous: 'M5 5v14h2V5zm13 0L8 12l10 7z',
@@ -24,13 +24,11 @@ function timeLabel(seconds) {
 
 export default function PlaybackControls({ playback, queue, onSelect, onPlay, onPause, onSeek, onVolume }) {
   const playButton = useRef(null)
-  const { track, status, position, duration, volume, ready, seekable, removedIndex } = playback
-  const terminal = ['error', 'ended', 'stopped'].includes(status)
+  const { track, position, duration, volume, removedIndex } = playback
+  const { pause, canToggle, canSeek, canSetVolume } = playbackControls(playback)
   const neighbors = queueNeighbors(queue, track, removedIndex)
   const previous = queue[neighbors.previous]
   const next = queue[neighbors.next]
-  const pause = status === 'playing' || (status === 'buffering' && seekable)
-  const starting = status === 'buffering' && !seekable
 
   function shift(item, isEdge) {
     onSelect(item)
@@ -45,20 +43,20 @@ export default function PlaybackControls({ playback, queue, onSelect, onPlay, on
           <span aria-hidden="true">{timeLabel(position)} / {duration ? timeLabel(duration) : '–:––'}</span>
         </span>
         <input type="range" min={0} max={duration || 1} step="any" value={Math.min(position, duration || 1)}
-          aria-valuetext={timeLabel(position)} disabled={!seekable || !duration || terminal}
+          aria-valuetext={timeLabel(position)} disabled={!canSeek}
           onChange={event => onSeek(event.currentTarget.valueAsNumber)} />
       </label>
       <div className="player-actions">
         <div className="transport" aria-label="재생 제어" role="group">
           <TransportButton icon="previous" label="이전 곡" disabled={!previous} onClick={() => shift(previous, neighbors.previous === 0)} />
           <TransportButton id="player-open" buttonRef={playButton} icon={pause ? 'pause' : 'play'}
-            label={pause ? '일시정지' : '재생'} disabled={!track || starting} onClick={pause ? onPause : onPlay} primary />
+            label={pause ? '일시정지' : '재생'} disabled={!canToggle} onClick={pause ? onPause : onPlay} primary />
           <TransportButton icon="next" label="다음 곡" disabled={!next} onClick={() => shift(next, neighbors.next === queue.length - 1)} />
         </div>
         <label className="player-volume">
           볼륨
           <input type="range" min={0} max={100} value={volume ?? 100}
-            aria-valuetext={volume === null ? '기본 볼륨' : `${Math.round(volume)}%`} disabled={!ready || terminal}
+            aria-valuetext={volume === null ? '기본 볼륨' : `${Math.round(volume)}%`} disabled={!canSetVolume}
             onChange={event => onVolume(event.currentTarget.valueAsNumber)} />
         </label>
       </div>

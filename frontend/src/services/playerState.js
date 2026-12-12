@@ -19,6 +19,16 @@ export function trackKey(track) {
   return `${track.platform}:${track.externalId}`
 }
 
+export function playbackControls({ track, status, ready, seekable, duration }) {
+  const terminal = ['error', 'ended', 'stopped'].includes(status)
+  return {
+    pause: status === 'playing' || (status === 'buffering' && seekable),
+    canToggle: Boolean(track) && (status !== 'buffering' || seekable),
+    canSeek: seekable && duration > 0 && !terminal,
+    canSetVolume: ready && !terminal,
+  }
+}
+
 export function queueNeighbors(queue, track, removedIndex) {
   const index = track ? queue.findIndex(item => trackKey(item) === trackKey(track)) : -1
   const gap = removedIndex ?? 0
