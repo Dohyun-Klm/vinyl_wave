@@ -184,7 +184,6 @@ input::placeholder { color: var(--muted); opacity: 1; }
 }
 
 .cafe[data-arriving='true'] {
-  --arrival-time: 1280ms;
   --arrival-ease: cubic-bezier(.35, 0, .25, 1);
   overflow: clip;
   background: var(--wood) var(--room-photo) center bottom / cover;

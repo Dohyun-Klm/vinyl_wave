@@ -18,6 +18,7 @@ import './styles/vinyl-player.css'
 import './components/Collection.css'
 
 const keyboardControl = 'button, input, select, textarea, a[href], summary, iframe, [contenteditable]'
+const arrivalDuration = 1280
 
 export default function App() {
   const [screen, setScreen] = useState(() => window.location.pathname === '/admin' ? 'admin' : 'entrance')
@@ -58,6 +59,13 @@ export default function App() {
   useLayoutEffect(() => { engine.setQueue(queue) }, [engine, queue])
   useLayoutEffect(() => { engine.setSuspended(atEntrance) }, [engine, atEntrance])
   useEffect(() => engine.dispose, [engine])
+
+  useEffect(() => {
+    if (!arriving) return
+    // A canceled CSS animation may never send animationend.
+    const timeout = window.setTimeout(() => setArriving(false), arrivalDuration + 150)
+    return () => window.clearTimeout(timeout)
+  }, [arriving])
 
   const clearTurntablePreview = useCallback(() => {
     setTurntablePreview(null)
@@ -323,7 +331,8 @@ export default function App() {
     return <main className="cafe"><p className="account-status" role="status">로그인 상태를 확인하는 중…</p></main>
   }
   return (
-    <div className={atEntrance ? undefined : 'cafe'} data-arriving={arriving}>
+    <div className={atEntrance ? undefined : 'cafe'} data-arriving={arriving}
+      style={arriving ? { '--arrival-time': `${arrivalDuration}ms` } : undefined}>
       {atEntrance && <Entrance onEnter={enter} notice={notice || (screen === 'admin' ? '관리자 계정으로 로그인해 주세요.' : '')}
         onBrowse={() => { setSaveDraft(null); enter(null) }} />}
       {arriving && (
