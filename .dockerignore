@@ -19,7 +19,7 @@
 !public/
 !public/**
 !shared/
-!shared/mediaUrls.js
+!shared/*.js
 **/.env*
 **/*.sqlite*
 **/*.db*

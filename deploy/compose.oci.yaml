@@ -1,0 +1,9 @@
+services:
+  frontend:
+    image: vinyl-wave-frontend:${VINYL_WAVE_RELEASE:?Set VINYL_WAVE_RELEASE to the release revision}
+    platform: linux/arm64
+    pull_policy: never
+  backend:
+    image: vinyl-wave-backend:${VINYL_WAVE_RELEASE:?Set VINYL_WAVE_RELEASE to the release revision}
+    platform: linux/arm64
+    pull_policy: never
