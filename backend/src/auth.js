@@ -52,6 +52,7 @@ function sessionId(request) {
 
 function limitCredentials() {
   const windowMs = 15 * 60 * 1000
+  const requestsPerIp = 1500
   const maxTrackedKeys = 4096
   const loginIps = new Map()
   const accountIps = new Map()
@@ -76,9 +77,8 @@ function limitCredentials() {
     if (inProgress >= 8) reject(response, 2000)
 
     const counts = login ? loginIps : accountIps
-    const ipLimit = login ? 100 : 10
     const attempts = counts.get(request.ip) ?? 0
-    if (attempts >= ipLimit || (!counts.has(request.ip) && counts.size >= maxTrackedKeys)) {
+    if (attempts >= requestsPerIp || (!counts.has(request.ip) && counts.size >= maxTrackedKeys)) {
       reject(response, resetAt - now)
     }
     counts.set(request.ip, attempts + 1)

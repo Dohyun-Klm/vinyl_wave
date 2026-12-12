@@ -70,13 +70,18 @@ test('production requires an HTTPS origin and issues a Secure session cookie', a
   assert.match(login.headers['set-cookie'][0], /HttpOnly; Secure; SameSite=Strict/)
 })
 
-test('registration keeps a separate request limit and authentication JSON size is bounded', async context => {
+test('account changes share a 1500-request limit independent of login', async context => {
   const { api } = fixture(context)
   await write(api, 'post', '/auth/register', registration).expect(201)
+  const login = await write(api, 'post', '/auth/login', credentials).expect(200)
+  const cookie = login.headers['set-cookie'][0].split(';')[0]
   await write(api, 'post', '/auth/login', { username: 'x'.repeat(20_000) }).expect(413)
-  for (let i = 0; i < 9; i += 1) await write(api, 'post', '/auth/register', {}).expect(400)
+  for (let i = 1; i < 1500; i += 1) await write(api, 'post', '/auth/register', {}).expect(400)
   const blocked = await write(api, 'post', '/auth/register', {}).expect(429)
   assert.ok(Number(blocked.headers['retry-after']) > 0)
+  await write(api, 'patch', '/auth/password', {}).set('Cookie', cookie).expect(429)
+  await write(api, 'delete', '/auth/me', {}).set('Cookie', cookie).expect(429)
+  await api.get('/api/v1/auth/me').set('Cookie', cookie).expect(200)
   await write(api, 'post', '/auth/login', credentials).expect(200)
 })
 
@@ -86,7 +91,7 @@ test('the OCI proxy path rate limits clients independently', async context => {
   const attempt = (address, body = {}) => api.post('/api/v1/auth/login').set('Origin', origin)
     .set('X-Forwarded-For', `${address}, 172.20.0.1`).send(body)
 
-  for (let i = 0; i < 99; i += 1) await attempt('192.0.2.1').expect(400)
+  for (let i = 1; i < 1500; i += 1) await attempt('192.0.2.1').expect(400)
   await attempt('192.0.2.1', credentials).expect(200)
   await attempt('192.0.2.1').expect(429)
   await attempt('192.0.2.2', credentials).expect(200)
@@ -97,8 +102,8 @@ test('direct requests ignore forwarded addresses when proxy trust is unset', asy
   const attempt = address => api.post('/api/v1/auth/login').set('Origin', origin)
     .set('X-Forwarded-For', address).send({})
 
-  for (let i = 1; i <= 100; i += 1) await attempt(`192.0.2.${i}`).expect(400)
-  await attempt('192.0.2.101').expect(429)
+  for (let i = 1; i <= 1500; i += 1) await attempt(`2001:db8::${i.toString(16)}`).expect(400)
+  await attempt('2001:db8::ffff').expect(429)
 })
 
 test('failed logins are limited per username across IPs and a successful login clears earlier failures', async context => {
