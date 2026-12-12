@@ -121,8 +121,8 @@ export default function Player({
           <h1 id="player-heading" tabIndex={-1}>턴테이블</h1>
           <label className="collection-select">LP 외형
             <select value={turntableStyle} onChange={event => onChangeTurntable(event.target.value)}>
-              <option value="silver">Type A</option>
-              <option value="c">Type B</option>
+              <option value="c">Type A</option>
+              <option value="silver">Type B</option>
             </select>
           </label>
         </div>
