@@ -6,6 +6,7 @@ import Library from './components/Library'
 import Player from './components/Player'
 import OfficialPlayer from './components/OfficialPlayer'
 import Admin from './components/Admin'
+import Account from './components/Account'
 import { advanceSession, apiRequest, sessionExpiredEvent } from './services/api'
 import { createPlayback, initialPlayback } from './services/playback'
 import { addToQueue, moveQueueItem, platformNames, playbackLabels, queuePlaylist, trackKey } from './services/playerState'
@@ -121,10 +122,10 @@ export default function App() {
     else goTo('room', 'room-heading')
   }
 
-  function exit() {
+  function exit(message = '') {
     advanceSession()
     setUser(null)
-    setNotice('')
+    setNotice(message)
     setSaveDraft(null)
     engine.reset()
     setQueue([])
@@ -204,6 +205,7 @@ export default function App() {
         onBack={() => goTo('room', screen === 'library' ? 'shelf-entry' : screen === 'player' ? 'deck-entry' : 'room-heading')}
         onExit={exit}
         onOpenAdmin={() => goTo('admin', 'admin-heading')}
+        onOpenAccount={() => goTo('account', 'account-heading')}
       />}
       <main className="cafe-main" hidden={atEntrance} data-screen={atEntrance ? undefined : screen} data-player-dock={playerDock}>
         {screen === 'room' && (
@@ -248,6 +250,7 @@ export default function App() {
           />
         )}
         {screen === 'admin' && user && <Admin permitted={user.role === 'admin'} />}
+        {screen === 'account' && user && <Account user={user} onExit={exit} />}
         {track && (
           <section id="official-playback" className="official-playback" aria-labelledby="official-title" tabIndex={-1}>
             <h2 id="official-title" className={screen === 'room' ? 'visually-hidden' : undefined}>{platformNames[track.platform]} 플레이어</h2>

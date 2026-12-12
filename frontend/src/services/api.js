@@ -15,7 +15,8 @@ export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
   })
   if (!response.ok) {
     const payload = await response.json().catch(() => null)
-    if (response.status === 401 && generation === sessionGeneration && !signal?.aborted && !path.startsWith('/auth/')) {
+    const sessionRequired = !path.startsWith('/auth/') || path === '/auth/password' || (path === '/auth/me' && method === 'DELETE')
+    if (response.status === 401 && generation === sessionGeneration && !signal?.aborted && sessionRequired) {
       window.dispatchEvent(new Event(sessionExpiredEvent))
     }
     throw Object.assign(new Error(payload?.error?.code ?? 'REQUEST_FAILED'), { status: response.status })
@@ -26,6 +27,7 @@ export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
 const errors = {
   INVALID_MEDIA_URL: '재생할 수 있는 YouTube 또는 SoundCloud 링크를 입력해 주세요.',
   INVALID_INPUT: '입력한 내용을 확인해 주세요.',
+  INCORRECT_PASSWORD: '현재 비밀번호가 올바르지 않아요.',
   NOT_FOUND: '항목을 찾을 수 없어요. 목록을 다시 불러와 주세요.',
   PLAYLIST_LIMIT: '재생목록은 50개까지 만들 수 있어요.',
   TRACK_LIMIT: '재생목록 하나에 곡을 100개까지 넣을 수 있어요.',

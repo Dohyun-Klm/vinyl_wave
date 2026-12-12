@@ -345,13 +345,14 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .room-fullscreen:focus-visible { outline-color: var(--white-paper); }
 .room-fullscreen-error { bottom: 4rem; margin: 0; max-width: calc(100% - 1.5rem); }
 
-.cafe-main:is([data-screen='library'], [data-screen='admin']) {
+.cafe-main:is([data-screen='library'], [data-screen='admin'], [data-screen='account']) {
   min-height: 100dvh;
   padding-top: var(--cafe-overlay-height);
   background: var(--wood) var(--room-photo) center top / cover no-repeat;
 }
 .cafe-main[data-screen='library'] > .official-playback,
-.cafe-main[data-screen='admin'] > .admin-page { background: var(--bg); }
+.cafe-main[data-screen='admin'] > .admin-page,
+.cafe-main[data-screen='account'] > .account-page { background: var(--bg); }
 
 .library {
   width: min(100%, 91rem);

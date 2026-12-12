@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiErrorMessage, apiRequest } from '../services/api'
 import { useApiResource } from '../services/useApiResource'
 import ResourceMessage from './ResourceMessage'
@@ -7,6 +7,11 @@ const metrics = [
   ['users', '일반 회원'], ['playlists', '재생목록'], ['tracks', '트랙'], ['favorites', '즐겨찾기'],
 ]
 const pageSize = 25
+const memberActions = {
+  active: { confirm: '해제 확인', question: '해제할까요?', done: '해제했어요.' },
+  suspended: { confirm: '정지 확인', question: '정지할까요? 현재 로그인도 종료돼요.', done: '정지했어요.' },
+  delete: { confirm: '영구 삭제', question: '영구 삭제할까요?', done: '삭제했어요.' },
+}
 
 function Dashboard() {
   const stats = useApiResource('/admin/stats')
@@ -25,19 +30,45 @@ function Members() {
   const [pending, setPending] = useState(false)
   const [target, setTarget] = useState(null)
   const [message, setMessage] = useState(null)
+  const confirmCancel = useRef(null)
+  const heading = useRef(null)
   const users = useApiResource(`/admin/users?limit=${pageSize}&offset=${page * pageSize}`)
+  const deleting = target?.action === 'delete'
+  const details = target && memberActions[target.action]
 
-  async function changeStatus() {
+  useEffect(() => {
+    if (target) confirmCancel.current?.focus()
+  }, [target])
+
+  function pick(member, action) {
+    setMessage(null)
+    setTarget({ member, action })
+  }
+
+  function refreshMembers(removed) {
+    if (removed && page > 0 && users.data?.length === 1) setPage(page - 1)
+    else users.reload()
+  }
+
+  async function confirmAction() {
     if (pending || !target) return
     setPending(true)
     setMessage(null)
-    const status = target.status === 'active' ? 'suspended' : 'active'
+    const { member, action } = target
+    const path = `/admin/users/${member.id}`
     try {
-      const member = await apiRequest(`/admin/users/${target.id}/status`, { method: 'PATCH', body: { status } })
+      if (deleting) await apiRequest(path, { method: 'DELETE' })
+      else await apiRequest(`${path}/status`, { method: 'PATCH', body: { status: action } })
       setTarget(null)
-      setMessage({ text: `${member.username} 계정을 ${status === 'suspended' ? '정지했어요.' : '해제했어요.'}` })
-      users.reload()
+      heading.current?.focus()
+      setMessage({ text: `${member.username} 계정을 ${memberActions[action].done}` })
+      refreshMembers(deleting)
     } catch (error) {
+      if (error.status === 404) {
+        setTarget(null)
+        heading.current?.focus()
+        refreshMembers(true)
+      }
       setMessage({ error: true, text: apiErrorMessage(error) })
     } finally {
       setPending(false)
@@ -46,14 +77,19 @@ function Members() {
 
   return (
     <div className="collection-panel">
-      <h2>일반 회원</h2>
+      <h2 tabIndex={-1} ref={heading}>일반 회원</h2>
       <ResourceMessage resource={users} loading="회원을 불러오는 중…" />
       {target && (
-        <div className="collection-confirm" aria-label="회원 상태 변경 확인">
-          <p>{target.username} 계정을 {target.status === 'active' ? '정지할까요? 현재 로그인도 종료돼요.' : '해제할까요?'}</p>
+        <div className="collection-confirm" role="group" aria-labelledby="member-action-confirmation">
+          <p id="member-action-confirmation">{target.member.username} 계정을 {details.question}</p>
+          {deleting && <p>로그인이 종료되고 재생목록, 저장곡, 즐겨찾기와 공용 선반 등록이 함께 삭제돼요. 삭제한 데이터는 복구할 수 없어요.</p>}
           <div className="collection-actions">
-            <button type="button" className="button-primary" disabled={pending} onClick={changeStatus}>{target.status === 'active' ? '정지 확인' : '해제 확인'}</button>
-            <button type="button" className="button-secondary" disabled={pending} onClick={() => setTarget(null)}>취소</button>
+            <button type="button" className="button-secondary" ref={confirmCancel} disabled={pending} onClick={() => {
+              setTarget(null)
+              heading.current?.focus()
+            }}>취소</button>
+            <button type="button" className={deleting ? 'button-secondary account-danger' : 'button-primary'}
+              disabled={pending} onClick={confirmAction}>{details.confirm}</button>
           </div>
         </div>
       )}
@@ -64,10 +100,14 @@ function Members() {
             <li key={member.id}>
               <span><strong>{member.nickname}</strong><small>{member.username}</small></span>
               <span>{member.status === 'active' ? '이용 중' : '정지됨'}</span>
-              <button type="button" className="button-secondary" aria-label={`${member.username} ${member.status === 'active' ? '정지' : '해제'}`}
-                disabled={pending || users.loading} onClick={() => { setMessage(null); setTarget(member) }}>
-                {member.status === 'active' ? '정지' : '해제'}
-              </button>
+              <div className="collection-actions">
+                <button type="button" className="button-secondary" aria-label={`${member.username} ${member.status === 'active' ? '정지' : '해제'}`}
+                  disabled={pending || users.loading} onClick={() => pick(member, member.status === 'active' ? 'suspended' : 'active')}>
+                  {member.status === 'active' ? '정지' : '해제'}
+                </button>
+                <button type="button" className="button-secondary account-danger" aria-label={`${member.username} 삭제`}
+                  disabled={pending || users.loading} onClick={() => pick(member, 'delete')}>삭제</button>
+              </div>
             </li>
           ))}
         </ul>

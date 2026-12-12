@@ -48,14 +48,20 @@
 .collection-panel [role='alert'] { color: var(--error); }
 
 .admin-link { display: grid; align-items: center; text-decoration: none; }
-.admin-page {
+.admin-page, .account-page {
   display: grid;
   gap: 1.1rem;
   width: min(100%, 62rem);
   margin-inline: auto;
   padding: clamp(1rem, 4vw, 3rem);
 }
-.admin-page h1 { margin: 0; font-size: clamp(1.75rem, 3.1vw, 2.4rem); text-wrap: balance; }
+.admin-page h1, .account-page h1 { margin: 0; font-size: clamp(1.75rem, 3.1vw, 2.4rem); text-wrap: balance; }
+.account-page { width: min(100%, 36rem); }
+.account-username { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.account-panel { border-top: 1px solid var(--border); padding-top: 1rem; justify-items: start; }
+.account-form { display: grid; width: 100%; gap: .75rem; justify-items: start; }
+.account-form label { display: grid; gap: .25rem; width: 100%; }
+.account-danger:enabled { color: var(--error); border-color: var(--error); }
 .admin-metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
@@ -88,3 +94,8 @@
 }
 .admin-members strong, .admin-members small { display: block; overflow-wrap: anywhere; }
 .account-status { padding: 1rem; }
+
+@media (max-width: 28rem) {
+  .admin-members li { grid-template-columns: minmax(0, 1fr) max-content; }
+  .admin-members .collection-actions { grid-column: 1 / -1; }
+}
