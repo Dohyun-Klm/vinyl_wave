@@ -10,12 +10,16 @@ const linkTypes = {
     hint: 'YouTube 영상 또는 재생목록의 링크를 붙여 넣으세요.',
     placeholder: 'https://www.youtube.com/playlist?list=…',
     error: 'YouTube 영상 또는 재생목록 페이지의 HTTPS 주소를 입력해 주세요.',
+    discoverUrl: 'https://www.youtube.com/',
+    discoverLabel: 'YouTube에서 찾기',
   },
   SoundCloud: {
     id: 'soundcloud',
     hint: 'SoundCloud는 트랙 또는 플레이리스트 URL을 입력하여 재생할 수 있습니다.',
     placeholder: 'https://soundcloud.com/…',
     error: '트랙이나 플레이리스트 페이지의 https://soundcloud.com/ 주소를 입력해 주세요.',
+    discoverUrl: 'https://soundcloud.com/',
+    discoverLabel: '사운드클라우드에서 찾아보기',
   },
 };
 
@@ -165,11 +169,9 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
           <TrackList tracks={tracks} onSelect={onSelect} onEnqueue={onEnqueue} onSave={onSave} />
         </div>
       )}
-      {platform === 'YouTube' && (
-        <a className="media-link-discover" href="https://www.youtube.com/" target="_blank" rel="noopener">
-          YouTube에서 찾기
-        </a>
-      )}
+      <a className="media-link-discover" href={link.discoverUrl} target="_blank" rel="noopener">
+        {link.discoverLabel}
+      </a>
     </section>
   );
 }
