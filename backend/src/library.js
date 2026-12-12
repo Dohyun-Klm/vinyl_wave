@@ -97,17 +97,6 @@ export function libraryRoutes(db, authenticate) {
     response.json(tracks)
   })
 
-  router.get('/shared/mine', authenticate, (request, response) => {
-    const tracks = db.prepare(`
-      SELECT s.id AS sharedId, t.id AS trackId, t.platform, t.external_id AS externalId,
-             t.source_url AS sourceUrl, s.title, s.artist, s.album
-      FROM shared_tracks s JOIN tracks t ON t.id = s.track_id
-      WHERE t.user_id = ? AND ${matchingTracks('s')}
-      ORDER BY s.id DESC LIMIT ? OFFSET ?
-    `).all(response.locals.user.id, ...searchParameters(request))
-    response.json(tracks)
-  })
-
   router.post('/shared', authenticate, (request, response) => {
     const trackId = integer(fields(request.body, ['trackId']).trackId)
     const userId = response.locals.user.id
@@ -120,19 +109,6 @@ export function libraryRoutes(db, authenticate) {
       return publishTrack(db, userId, track)
     })
     response.status(record.status).json({ sharedId: record.sharedId, trackId })
-  })
-
-  router.delete('/shared/:id', authenticate, (request, response) => {
-    const sharedId = integer(request.params.id)
-    const userId = response.locals.user.id
-    transaction(db, () => {
-      const result = db.prepare(`
-        DELETE FROM shared_tracks WHERE id = ? AND track_id IN (SELECT id FROM tracks WHERE user_id = ?)
-      `).run(sharedId, userId)
-      if (!result.changes) throw new ApiError(404, 'NOT_FOUND')
-      pruneUnusedTracks(db, userId)
-    })
-    response.status(204).end()
   })
 
   return router

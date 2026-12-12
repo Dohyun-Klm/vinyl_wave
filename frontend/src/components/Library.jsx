@@ -11,9 +11,6 @@ import { useApiResource } from '../services/useApiResource'
 import { useWriteAction } from '../services/useWriteAction'
 
 const pageSize = 20
-const collections = [
-  ['search', '곡 검색'], ['playlists', '재생목록'], ['published', '내 공개 곡'],
-]
 
 function SearchResults({ scope, query, refreshKey, trackActions }) {
   const [page, setPage] = useState(0)
@@ -22,13 +19,12 @@ function SearchResults({ scope, query, refreshKey, trackActions }) {
   const results = useApiResource(`/library/${scope}?${parameters}`, refreshKey)
   const tracks = results.data ?? []
 
-  function removeTrack(track, personalSave) {
-    const path = personalSave ? `/library/saved/${track.trackId}` : `/library/shared/${track.sharedId}`
+  function removeTrack(track) {
     action.run(async () => {
-      await apiRequest(path, { method: 'DELETE' })
+      await apiRequest(`/library/saved/${track.trackId}`, { method: 'DELETE' })
       if (page > 0 && tracks.length === 1) setPage(previous => previous - 1)
       else results.reload()
-    }, personalSave ? '내 저장곡과 공용 선반에서 이 곡을 뺐어요.' : '공용 선반에서 이 곡을 뺐어요.')
+    }, '저장을 취소했어요.')
   }
 
   return (
@@ -36,14 +32,12 @@ function SearchResults({ scope, query, refreshKey, trackActions }) {
       <ResourceMessage resource={results} loading="음반을 불러오는 중…" />
       {action.message && <p role={action.message.error ? 'alert' : 'status'}>{action.message.text}</p>}
       {!results.loading && !results.error && !tracks.length && (
-        <p role="status">{query ? '검색 결과가 없어요.' : scope === 'shared/mine' ? '공개한 곡이 없어요.' : '선반에 음반이 없어요.'}</p>
+        <p role="status">{query ? '검색 결과가 없어요.' : '선반에 음반이 없어요.'}</p>
       )}
       {!!tracks.length && !results.error && <TrackList tracks={tracks} {...trackActions} controls={track => {
-        const personalSave = scope === 'mine' && Boolean(track.saved)
-        if (!personalSave && scope !== 'shared/mine') return null
-        const label = personalSave ? '저장 취소' : '공개 취소'
+        if (scope !== 'mine' || !track.saved) return null
         return <button type="button" className="button-secondary" disabled={action.pending || results.loading}
-          aria-label={`${track.title} ${label}`} onClick={() => removeTrack(track, personalSave)}>{label}</button>
+          aria-label={`${track.title} 저장 취소`} onClick={() => removeTrack(track)}>저장 취소</button>
       }} />}
       {(page > 0 || tracks.length === pageSize) && <div className="collection-actions">
         <button type="button" className="button-secondary" disabled={page === 0 || results.loading || action.pending}
@@ -61,7 +55,6 @@ export default function Library({
   onPlayCollection, saveRevision, savePending, saveMessage, collectionPending, collectionMessage,
 }) {
   const [scope, setScope] = useState(playlistDraft && user ? 'mine' : 'shared')
-  const [collection, setCollection] = useState('search')
   const [search, setSearch] = useState({ query: '', attempt: 0 })
   const [playlistRevision, setPlaylistRevision] = useState(0)
   const refreshKey = `${saveRevision}:${playlistRevision}`
@@ -106,17 +99,9 @@ export default function Library({
         {playlistDraft && user && (
           <TrackSave key={trackKey(playlistDraft)} track={playlistDraft} playlists={playlists} onClose={closePlaylist} onSaved={refreshSaved} />
         )}
-        {scope === 'mine' && user && (
-          <div className="collection-actions" aria-label="내 저장곡 메뉴" role="group">
-            {collections.map(([key, title]) => (
-              <button key={key} type="button" className="platform-btn" aria-pressed={collection === key}
-                onClick={() => setCollection(key)}>{title}</button>
-            ))}
-          </div>
-        )}
         {scope === 'mine' && !user ? (
           <p role="status">로그인하면 내 저장곡과 재생목록에서 검색할 수 있어요.</p>
-        ) : scope === 'shared' || collection === 'search' ? (
+        ) : (
           <>
             <form className="search-form" role="search" onSubmit={submitSearch}>
               <input name="query" type="search" aria-label="곡, 아티스트, 앨범 검색" placeholder="곡, 아티스트, 앨범 검색" maxLength={120} defaultValue={search.query} />
@@ -125,10 +110,12 @@ export default function Library({
             <SearchResults key={`${scope}:${search.attempt}`} scope={scope} query={search.query} refreshKey={refreshKey}
               trackActions={trackActions} />
           </>
-        ) : collection === 'playlists' ? (
-          <Playlists playlists={playlists} refreshKey={refreshKey} onPlayCollection={onPlayCollection} {...trackActions} />
-        ) : (
-          <SearchResults scope="shared/mine" query="" refreshKey={refreshKey} trackActions={{ ...trackActions, onSave: undefined }} />
+        )}
+        {scope === 'mine' && user && (
+          <details className="library-playlists">
+            <summary>개인 재생목록 관리</summary>
+            <Playlists playlists={playlists} refreshKey={refreshKey} onPlayCollection={onPlayCollection} {...trackActions} />
+          </details>
         )}
         <ControlPanel onSelect={onSelect} onEnqueue={onEnqueue} onSave={onSaveTrack} collectionPending={collectionPending} savePending={savePending} />
         {collectionMessage && <p className={collectionMessage.error ? 'form-error' : undefined}

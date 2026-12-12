@@ -8,6 +8,8 @@
 
 .collection-panel h2 { margin: 0; font-size: 1.25rem; text-wrap: balance; }
 .collection-panel p { margin: 0; overflow-wrap: anywhere; }
+.library-playlists > summary { cursor: pointer; padding-block: .65rem; }
+.library-playlists[open] > summary { margin-bottom: .5rem; }
 .collection-heading, .collection-actions, .collection-form {
   display: flex;
   flex-wrap: wrap;
