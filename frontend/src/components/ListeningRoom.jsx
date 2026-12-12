@@ -8,7 +8,10 @@ export default function ListeningRoom({
 }) {
   const light = useRef(null)
   const [inView, setInView] = useState(false)
+  const [fullscreen, setFullscreen] = useState(() => document.fullscreenElement === document.documentElement)
+  const [fullscreenError, setFullscreenError] = useState(false)
   const { status, position, duration } = playback
+  const fullscreenLabel = fullscreen ? '전체화면 종료' : '전체화면'
 
   useEffect(() => {
     let visible = false
@@ -24,6 +27,25 @@ export default function ListeningRoom({
       document.removeEventListener('visibilitychange', sync)
     }
   }, [])
+
+  useEffect(() => {
+    function syncFullscreen() {
+      setFullscreen(document.fullscreenElement === document.documentElement)
+      setFullscreenError(false)
+    }
+    document.addEventListener('fullscreenchange', syncFullscreen)
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen)
+  }, [])
+
+  async function toggleFullscreen() {
+    try {
+      setFullscreenError(false)
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      setFullscreenError(true)
+    }
+  }
 
   return (
     <section className="listening-room" aria-labelledby="room-heading">
@@ -54,6 +76,14 @@ export default function ListeningRoom({
             onPlay={onPlay} onPause={onPause} onSeek={onSeek} onVolume={onVolume} />
         </section>
       )}
+      <button type="button" className="room-label room-fullscreen" aria-label={fullscreenLabel} title={fullscreenLabel}
+        disabled={arriving || !document.fullscreenEnabled} onClick={toggleFullscreen}>
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path d={fullscreen ? 'M3 7h4V3m10 4h-4V3M3 13h4v4m10-4h-4v4' : 'M3 7V3h4m10 4V3h-4M3 13v4h4m10-4v4h-4'} />
+        </svg>
+        <span>{fullscreenLabel}</span>
+      </button>
+      {fullscreenError && <p className="room-label room-fullscreen-error" role="status">전체화면을 전환하지 못했어요.</p>}
     </section>
   )
 }

@@ -230,7 +230,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .cafe[data-arriving='true'] .listening-room { overflow: visible; }
 
 .cafe[data-arriving='true'] :is(.cafe-nav, .cafe-logo),
-.cafe[data-arriving='true'] :is(.room-shelf, .room-motion-toggle) {
+.cafe[data-arriving='true'] :is(.room-shelf, .room-motion-toggle, .room-fullscreen) {
   animation: reveal-room-controls var(--arrival-time) linear both;
 }
 
@@ -339,6 +339,11 @@ input::placeholder { color: var(--muted); opacity: 1; }
   color: var(--white-paper);
 }
 .room-motion-toggle:focus-visible { outline-color: var(--white-paper); }
+.room-fullscreen, .room-fullscreen-error { position: absolute; right: .75rem; }
+.room-fullscreen { bottom: .75rem; }
+.room-fullscreen:enabled:hover { background: var(--accent-bg); }
+.room-fullscreen:focus-visible { outline-color: var(--white-paper); }
+.room-fullscreen-error { bottom: 4rem; margin: 0; max-width: calc(100% - 1.5rem); }
 
 .cafe-main:is([data-screen='library'], [data-screen='admin']) {
   min-height: 100dvh;
@@ -611,9 +616,11 @@ input::placeholder { color: var(--muted); opacity: 1; }
 
 @media (max-width: 62rem) {
   .room-deck { bottom: 7rem; }
+  .room-fullscreen { justify-content: center; width: 44px; padding-inline: 0; }
+  .room-fullscreen span { display: none; }
   .room-quick-player {
     inset: auto .75rem .75rem;
-    width: min(29rem, calc(100% - 1.5rem));
+    width: min(29rem, calc(100% - 4.75rem));
     grid-template: 'song transport' auto 'progress transport' auto / minmax(0, 1fr) auto;
     gap: .28rem .65rem;
   }
@@ -672,7 +679,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
   .cafe-arrival { visibility: hidden; animation-duration: 1ms; }
   .cafe-arrival::after, .cafe[data-arriving='true'] .cafe-main,
   .cafe[data-arriving='true'] :is(.cafe-nav, .cafe-logo),
-  .cafe[data-arriving='true'] :is(.room-shelf, .room-motion-toggle) { animation: none; }
+  .cafe[data-arriving='true'] :is(.room-shelf, .room-motion-toggle, .room-fullscreen) { animation: none; }
   .room-deck { transition: none; }
   .room-window-light, .room-motion-toggle { display: none; }
 }
