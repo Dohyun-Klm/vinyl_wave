@@ -143,29 +143,25 @@ export default function App() {
   }
 
   function openFromLibrary(item) {
-    selectTrack(item)
-    goTo('room', 'room-heading')
+    playCollection([item])
   }
 
   function importPlaylist(tracks, play) {
     if (!play) {
-      setQueue(items => queuePlaylist(items, tracks, false))
+      setQueue(items => queuePlaylist(items, tracks))
       tracks.forEach(engine.upgrade)
       return
     }
-    const next = queuePlaylist(queue, tracks, true)
-    const first = next.find(item => trackKey(item) === trackKey(tracks[0]))
-    setQueue(next)
-    engine.setQueue(next)
-    engine.upgrade(first)
-    engine.select(first)
-    goTo('room', 'room-heading')
+    playCollection(tracks)
   }
 
   function playCollection(tracks) {
-    setQueue(tracks)
-    engine.setQueue(tracks)
-    engine.select(tracks[0])
+    const known = new Map(queue.filter(track => !track.linkOnly).map(track => [trackKey(track), track]))
+    const next = queuePlaylist([], tracks.map(track => track.linkOnly ? known.get(trackKey(track)) ?? track : track))
+    if (!next.length) return
+    setQueue(next)
+    engine.setQueue(next)
+    engine.restart(next[0])
     goTo('room', 'room-heading')
   }
 

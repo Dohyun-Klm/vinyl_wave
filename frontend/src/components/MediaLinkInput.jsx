@@ -79,7 +79,7 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
     setPlaylist(null);
     if (!matchesPlatform) return;
 
-    const action = event.nativeEvent.submitter?.value;
+    const action = event.nativeEvent.submitter?.value || 'enqueue';
     if (selected.platform === 'youtube' && selected.kind === 'playlist') {
       const frame = { id: 'playlist-import', platform: selected.platform, url: selected.sourceUrl };
       request.current = { controller: new AbortController(), frame, action };
@@ -136,8 +136,8 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
           </select>
         </label>}
         <div className="link-actions">
-          <button className="button-primary" type="submit" aria-disabled={Boolean(loading) || undefined}>열기</button>
-          <button className="button-secondary" type="submit" value="enqueue" aria-disabled={Boolean(loading) || undefined}>대기열에 추가</button>
+          <button className="button-secondary" type="submit" value="enqueue" aria-disabled={Boolean(loading) || undefined}>끝에 추가</button>
+          <button className="button-primary" type="submit" value="play" aria-disabled={Boolean(loading) || undefined}>새로 재생</button>
           <button className="button-secondary" type="submit" value="save" aria-disabled={Boolean(loading) || undefined}>곡 저장</button>
         </div>
       </form>
@@ -162,7 +162,7 @@ export default function MediaLinkInput({ platform, onSelect, onEnqueue, onSave, 
               <button type="button" className="button-primary" onClick={() => onSave(playlist)}>앨범 한 번에 저장</button>}
           </div>
           {tracks.length > 100 && <p>재생목록에는 최대 100곡을 저장할 수 있어요. 아래에서 곡을 골라 주세요.</p>}
-          <TrackList tracks={tracks} onSelect={onSelect} onSave={onSave} />
+          <TrackList tracks={tracks} onSelect={onSelect} onEnqueue={onEnqueue} onSave={onSave} />
         </div>
       )}
       {platform === 'YouTube' && (

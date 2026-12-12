@@ -117,6 +117,23 @@ test('removing a playing track keeps its position for manual and automatic navig
   assert.equal(f.state.status, 'ended')
 })
 
+test('restarting the same track uses a new frame and keeps the chosen volume', context => {
+  const f = fixture(context)
+  f.engine.select(first)
+  f.ready()
+  f.event('playing')
+  f.event('sample', { position: 12, duration: 30, volume: 35 })
+  const previousId = f.state.frame.id
+  f.queue([first])
+  f.engine.restart(first)
+  f.event('ended', undefined, previousId)
+  assert.equal(f.state.track, first)
+  assert.notEqual(f.state.frame.id, previousId)
+  assert.equal(f.state.status, 'loading')
+  assert.equal(f.state.position, 0)
+  assert.equal(f.state.volume, 35)
+})
+
 test('ended uses the latest queue and consecutive errors never revisit played tracks', context => {
   const f = fixture(context)
   f.engine.select(first)

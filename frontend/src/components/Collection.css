@@ -43,6 +43,7 @@
 .collection-confirm { display: grid; gap: .55rem; }
 .collection-tracks li { flex-wrap: wrap; }
 .collection-tracks .track-pick { flex: 1 1 12rem; }
+.collection-tracks .track-pick:hover strong { text-decoration: none; }
 .collection-tracks .collection-actions { max-width: 100%; }
 .collection-panel [role='alert'] { color: var(--error); }
 

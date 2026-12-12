@@ -36,10 +36,10 @@ test('dragging a queue item across several rows keeps the intervening tracks in 
   assert.equal(moveQueueItem(queue, 1, 0), queue)
 })
 
-test('adding an album preserves the existing queue, opening it puts the album in playing order', () => {
+test('appending an album preserves the existing queue and a new queue follows album order', () => {
   const saved = { ...first, title: 'Saved title', trackId: 1 }
   const albumTrack = { ...first, title: 'Album title' }
   const otherAlbumTrack = { ...first, externalId: 'two' }
-  assert.deepEqual(queuePlaylist([saved, second], [albumTrack, otherAlbumTrack], false), [saved, second, otherAlbumTrack])
-  assert.deepEqual(queuePlaylist([saved, second], [albumTrack, otherAlbumTrack], true), [second, saved, otherAlbumTrack])
+  assert.deepEqual(queuePlaylist([saved, second], [albumTrack, otherAlbumTrack]), [saved, second, otherAlbumTrack])
+  assert.deepEqual(queuePlaylist([], [albumTrack, otherAlbumTrack]), [albumTrack, otherAlbumTrack])
 })

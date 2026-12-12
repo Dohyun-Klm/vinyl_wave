@@ -212,6 +212,9 @@ export function createPlayback(onChange) {
       if (current?.key === trackKey(track)) play()
       else open(track)
     },
+    restart(track) {
+      open(track)
+    },
     upgrade(track) {
       if (state.track?.linkOnly && !track.linkOnly && trackKey(state.track) === trackKey(track)) update({ track })
     },
