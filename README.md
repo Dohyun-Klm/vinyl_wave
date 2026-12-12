@@ -120,13 +120,13 @@ Vinyl Wave는 **LP 카페를 둘러보며 음악을 듣는 웹사이트**입니�
 
 </details>
 
-관리자는 **Dashboard**에서 일반 회원, 재생목록, 트랙, 즐겨찾기 집계를 보고, **Users**에서 일반 회원 목록과 상태를 확인합니다. 회원 이용을 정지하거나 해제할 수 있으며 회원 삭제는 확인 단계를 거칩니다.
+관리자는 **Dashboard**에서 일반 회원, 재생목록, 트랙, 저장 항목 집계를 봅니다. **저장 항목**은 전체 계정이 **내 저장곡**에 저장한 곡과 앨범의 총건수입니다. **Users**에서는 일반 회원 목록과 상태를 확인하고 이용을 정지하거나 해제할 수 있습니다. 회원 삭제는 확인 단계를 거칩니다.
 
 <details>
 <summary>관리자 Dashboard와 Users 화면</summary>
 
 | Dashboard | Users |
 | --- | --- |
-| ![일반 회원, 재생목록, 트랙, 즐겨찾기가 집계된 관리자 대시보드](docs/screenshots/admin-dashboard.jpg) | ![일반 회원 목록과 이용 상태, 정지, 삭제 버튼](docs/screenshots/admin-users.jpg) |
+| ![일반 회원, 재생목록, 트랙, 저장 항목이 집계된 관리자 대시보드](docs/screenshots/admin-dashboard.jpg) | ![일반 회원 목록과 이용 상태, 정지, 삭제 버튼](docs/screenshots/admin-users.jpg) |
 
 </details>

@@ -4,7 +4,7 @@ import { useApiResource } from '../services/useApiResource'
 import ResourceMessage from './ResourceMessage'
 
 const metrics = [
-  ['users', '일반 회원'], ['playlists', '재생목록'], ['tracks', '트랙'], ['favorites', '즐겨찾기'],
+  ['users', '일반 회원'], ['playlists', '재생목록'], ['tracks', '트랙'], ['favorites', '저장 항목'],
 ]
 const pageSize = 25
 const memberActions = {
