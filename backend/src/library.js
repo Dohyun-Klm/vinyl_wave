@@ -1,5 +1,4 @@
 import { Router } from 'express'
-import { getMediaSource } from '../../shared/mediaUrls.js'
 import { transaction } from './database.js'
 import { keepSavedTrack } from './favorites.js'
 import { ApiError, fields, integer } from './inputs.js'
@@ -63,7 +62,6 @@ export function libraryRoutes(db, authenticate) {
       const savedIds = new Set()
       for (const input of tracks) {
         const track = saveTrack(db, userId, input)
-        if (getMediaSource(track.sourceUrl)?.kind !== 'track') throw new ApiError(400, 'INVALID_MEDIA_URL')
         if (savedIds.has(track.trackId)) continue
         keepSavedTrack(db, userId, track.trackId)
         publishTrack(db, userId, track)

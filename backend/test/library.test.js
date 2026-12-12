@@ -162,7 +162,7 @@ test('saving songs together adds them to the member library and the public shelf
 test('a failed or over-capacity shelf save makes no partial changes to an album', async context => {
   const { app, db, api } = fixture(context)
   const { agent, id } = await member(app, 'alice')
-  await write(agent, 'post', '/library/saved', { tracks: [kindOfBlue, playlist] }).expect(400)
+  await write(agent, 'post', '/library/saved', { tracks: [kindOfBlue, { ...playlist, url: 'https://example.com/album' }] }).expect(400)
   await agent.get('/api/v1/library/mine').expect(200, [])
   await api.get('/api/v1/library/shared').expect(200, [])
   db.prepare(`
@@ -178,4 +178,28 @@ test('a failed or over-capacity shelf save makes no partial changes to an album'
   await write(agent, 'post', '/library/saved', { tracks: [kindOfBlue, song] }).expect(409, { error: { code: 'SHARED_LIMIT' } })
   await agent.get('/api/v1/library/mine').expect(200, [])
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM tracks').get().count, 499)
+})
+
+test('saving an album or set keeps one entry with the full collection link in each shelf', async context => {
+  const { app, api, db } = fixture(context)
+  const { agent } = await member(app, 'alice')
+  const youtube = {
+    url: 'https://www.youtube.com/playlist?list=OLAK5uy_nr2N3I05eU3p4CnNW-VbD5t2l9Pyo5Uak',
+    title: 'PRANKSTAR', artist: 'CODE KUNST',
+  }
+  const soundcloud = {
+    url: 'https://soundcloud.com/danielcaesar/sets/daniel-caesar-praise-break',
+    title: 'Praise Break', artist: 'Daniel Caesar',
+  }
+  await write(agent, 'post', '/library/saved', { tracks: [youtube] }).expect(200, { count: 1 })
+  await write(agent, 'post', '/library/saved', { tracks: [soundcloud] }).expect(200, { count: 1 })
+  await write(agent, 'post', '/library/saved', { tracks: [youtube] }).expect(200, { count: 1 })
+  const urls = [soundcloud.url, youtube.url]
+  const personal = await agent.get('/api/v1/library/mine').expect(200)
+  const shared = await api.get('/api/v1/library/shared').expect(200)
+  assert.deepEqual(personal.body.map(item => item.sourceUrl), urls)
+  assert.deepEqual(shared.body.map(item => item.sourceUrl), urls)
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM tracks').get().count, 2)
+  const match = await api.get('/api/v1/library/shared').query({ q: 'Praise Break' }).expect(200)
+  assert.deepEqual(match.body.map(item => item.sourceUrl), [soundcloud.url])
 })
