@@ -83,8 +83,8 @@ export function mountTurntable(host, view, silverModel) {
   const scene = new Scene()
   const close = view === 'detail'
   const camera = new PerspectiveCamera(25, 1, .1, 50)
-  const start = silverModel ? new Vector3(0, 7.238, 11.391) : new Vector3(.20, 3.44, 11)
-  const end = !close ? start : silverModel ? new Vector3(0, 6.33, 9.90) : new Vector3(1.5, 5.65, 8.1)
+  const start = new Vector3(.20, 3.44, 11)
+  const end = close ? new Vector3(0, 6.33, 9.90) : start
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const model = silverModel ?? makeTurntableModel(requestDraw)
   renderer.domElement.dataset.model = model.deck.userData.sculptRuntime ? 'silver' : 'c'
@@ -138,7 +138,7 @@ export function mountTurntable(host, view, silverModel) {
   let status = 'idle'
   let currentArtwork
   let progress = 0
-  const horizontal = close ? (silverModel ? 29.5 : 34) : 31.5
+  const horizontal = close ? 29.5 : 31.5
 
   function draw(time) {
     job = 0
