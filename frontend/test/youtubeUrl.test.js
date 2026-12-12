@@ -40,6 +40,20 @@ test('watch and short links can select the album while ordinary video parsing st
   assert.equal(getMediaSource(invalidList, { preferPlaylist: true }).kind, 'track');
 });
 
+test('YouTube radio links resolve to one video even when a playlist is preferred', () => {
+  for (const [input, id] of [
+    ['https://www.youtube.com/watch?v=12s3TIigzeI&list=RD12s3TIigzeI&start_radio=1', '12s3TIigzeI'],
+    ['https://www.youtube.com/watch?v=m3kohGqQ3ek&list=RD12s3TIigzeI&index=4', 'm3kohGqQ3ek'],
+    ['https://youtu.be/m3kohGqQ3ek?list=RD12s3TIigzeI', 'm3kohGqQ3ek'],
+  ]) {
+    const source = getMediaSource(input, { preferPlaylist: true });
+    assert.equal(source.kind, 'track');
+    assert.equal(source.sourceUrl, `https://www.youtube.com/watch?v=${id}`);
+  }
+  assert.equal(getMediaSource('https://www.youtube.com/playlist?list=RD12s3TIigzeI'), null);
+  assert.equal(getMediaSource('https://www.youtube.com/playlist?list=OLAK5uy_nr2N3I05eU3p4CnNW-VbD5t2l9Pyo5Uak').kind, 'playlist');
+});
+
 test('malformed and foreign links are rejected', () => {
   for (const input of [
     '재즈',

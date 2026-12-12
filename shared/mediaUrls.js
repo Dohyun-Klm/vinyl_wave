@@ -14,7 +14,8 @@ export function getMediaSource(input, { preferPlaylist = false } = {}) {
 
   if (youtubeHosts.has(url.hostname) || url.hostname === 'youtu.be') {
     const playlistId = url.searchParams.get('list') ?? '';
-    const playlist = /^[\w-]{12,100}$/.test(playlistId) ? {
+    const radio = /^RD/i.test(playlistId) || url.searchParams.get('start_radio') === '1';
+    const playlist = !radio && /^[\w-]{12,100}$/.test(playlistId) ? {
       platform: 'youtube',
       externalId: playlistId,
       sourceUrl: `https://www.youtube.com/playlist?list=${playlistId}`,
