@@ -31,6 +31,7 @@ export function createApp(db, { origin, secure = false, adminUsername, trustProx
     next()
   })
   app.post('/api/v1/playlists/:id/tracks/batch', express.json({ limit: '256kb' }))
+  app.post('/api/v1/library/saved', express.json({ limit: '1mb' }))
   app.use('/api/v1', express.json({ limit: '16kb' }))
 
   const { router, authenticate } = authentication(db, { secure, adminUsername })

@@ -130,3 +130,52 @@ test('publishing at the cap allows a retry of an existing publication', async co
   await write(agent, 'post', '/favorites', { trackId: published }).expect(201)
   await write(agent, 'post', '/library/shared', { trackId: published }).expect(200)
 })
+
+test('saving songs together adds them to the member library and the public shelf without duplicates', async context => {
+  const { app, api } = fixture(context)
+  const { agent: alice } = await member(app, 'alice')
+  const { agent: bob } = await member(app, 'bob')
+  const song = { ...kindOfBlue, url: 'https://youtu.be/12s3TIigzeI', title: 'Another track' }
+  const batch = { tracks: [kindOfBlue, song, kindOfBlue] }
+  await write(api, 'post', '/library/saved', batch).expect(401)
+  await write(alice, 'post', '/library/saved', batch).expect(200, { count: 2 })
+  await write(alice, 'post', '/library/saved', batch).expect(200, { count: 2 })
+  const personal = await alice.get('/api/v1/library/mine').query({ q: 'Kind of Blue' }).expect(200)
+  assert.equal(personal.body.length, 2)
+  assert.ok(personal.body.every(track => track.saved && track.sharedId))
+  await bob.get('/api/v1/library/mine').expect(200, [])
+  const shelf = await api.get('/api/v1/library/shared').query({ q: 'Kind of Blue' }).expect(200)
+  assert.deepEqual(shelf.body.map(track => track.title).sort(), ['Another track', 'Blue in Green'])
+  assert.ok(shelf.body.every(track => !('trackId' in track) && !('username' in track)))
+
+  const first = personal.body.find(track => track.title === kindOfBlue.title)
+  await write(bob, 'delete', `/library/saved/${first.trackId}`).expect(404)
+  await write(bob, 'post', '/library/saved', { tracks: [kindOfBlue] }).expect(200, { count: 1 })
+  const list = (await write(alice, 'post', '/playlists', { name: 'Jazz' }).expect(201)).body
+  await write(alice, 'post', `/playlists/${list.id}/tracks`, { trackId: first.trackId }).expect(201)
+  await write(alice, 'delete', `/library/saved/${first.trackId}`).expect(204)
+  await alice.get(`/api/v1/playlists/${list.id}`).expect(200)
+  const remaining = await api.get('/api/v1/library/shared').query({ q: kindOfBlue.title }).expect(200)
+  assert.equal(remaining.body.length, 1)
+})
+
+test('a failed or over-capacity shelf save makes no partial changes to an album', async context => {
+  const { app, db, api } = fixture(context)
+  const { agent, id } = await member(app, 'alice')
+  await write(agent, 'post', '/library/saved', { tracks: [kindOfBlue, playlist] }).expect(400)
+  await agent.get('/api/v1/library/mine').expect(200, [])
+  await api.get('/api/v1/library/shared').expect(200, [])
+  db.prepare(`
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 499)
+    INSERT INTO tracks (user_id, platform, external_id, source_url, title)
+    SELECT ?, 'youtube', 'test' || i, 'https://example.com', 'Track' FROM n
+  `).run(id)
+  db.exec(`
+    INSERT INTO shared_tracks (track_id, title, artist, album, created_at)
+    SELECT id, title, artist, album, 0 FROM tracks
+  `)
+  const song = { ...kindOfBlue, url: 'https://youtu.be/12s3TIigzeI', title: 'Another track' }
+  await write(agent, 'post', '/library/saved', { tracks: [kindOfBlue, song] }).expect(409, { error: { code: 'SHARED_LIMIT' } })
+  await agent.get('/api/v1/library/mine').expect(200, [])
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM tracks').get().count, 499)
+})

@@ -5,6 +5,18 @@ import { pruneUnusedTracks, saveTrack, trackColumns } from './tracks.js'
 
 const maxFavorites = 500
 
+export function keepSavedTrack(db, userId, trackId) {
+  const existing = db.prepare(`
+    SELECT created_at AS createdAt FROM favorites WHERE user_id = ? AND track_id = ?
+  `).get(userId, trackId)
+  if (existing) return { status: 200, ...existing }
+  const { count } = db.prepare('SELECT COUNT(*) AS count FROM favorites WHERE user_id = ?').get(userId)
+  if (count >= maxFavorites) throw new ApiError(409, 'FAVORITE_LIMIT')
+  const createdAt = Date.now()
+  db.prepare('INSERT INTO favorites (user_id, track_id, created_at) VALUES (?, ?, ?)').run(userId, trackId, createdAt)
+  return { status: 201, createdAt }
+}
+
 export function favoriteRoutes(db, authenticate) {
   const router = Router()
   router.use(authenticate)
@@ -22,15 +34,8 @@ export function favoriteRoutes(db, authenticate) {
     const userId = response.locals.user.id
     const result = transaction(db, () => {
       const track = saveTrack(db, userId, request.body)
-      const record = db.prepare(`
-        SELECT created_at AS createdAt FROM favorites WHERE user_id = ? AND track_id = ?
-      `).get(userId, track.trackId)
-      if (record) return { status: 200, data: { ...track, ...record } }
-      const { count } = db.prepare('SELECT COUNT(*) AS count FROM favorites WHERE user_id = ?').get(userId)
-      if (count >= maxFavorites) throw new ApiError(409, 'FAVORITE_LIMIT')
-      const createdAt = Date.now()
-      db.prepare('INSERT INTO favorites (user_id, track_id, created_at) VALUES (?, ?, ?)').run(userId, track.trackId, createdAt)
-      return { status: 201, data: { ...track, createdAt } }
+      const { status, createdAt } = keepSavedTrack(db, userId, track.trackId)
+      return { status, data: { ...track, createdAt } }
     })
     response.status(result.status).json(result.data)
   })
