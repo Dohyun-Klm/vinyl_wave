@@ -4,7 +4,7 @@ import PlaybackControls from './PlaybackControls'
 import Turntable from './Turntable'
 import { playbackLabels, platformNames, trackKey } from '../services/playerState'
 
-function Queue({ entries, active, onSelect, onMove, onRemove, onOpenShelf }) {
+function Queue({ entries, active, onSelect, onMove, onRemove, onClearQueue, onOpenShelf }) {
   const [drag, setDrag] = useState(null)
   const [openTools, setOpenTools] = useState(null)
   const [announcement, setAnnouncement] = useState('')
@@ -43,7 +43,16 @@ function Queue({ entries, active, onSelect, onMove, onRemove, onOpenShelf }) {
 
   return (
     <aside className="queue-sheet" aria-labelledby="queue-title">
-      <h2 id="queue-title">현재 대기열</h2>
+      <div className="collection-heading">
+        <h2 id="queue-title">현재 대기열</h2>
+        <button type="button" className="button-secondary" disabled={!entries.length} onClick={() => {
+          onClearQueue()
+          setDrag(null)
+          setOpenTools(null)
+          setAnnouncement('대기열을 비웠어요.')
+          focusEntry()
+        }}>대기열 비우기</button>
+      </div>
       {entries.length === 0 ? <p>대기열이 비어 있어요.</p> : (
         <ol className="queue-list">
           {entries.map((entry, index) => {
@@ -108,7 +117,7 @@ function Queue({ entries, active, onSelect, onMove, onRemove, onOpenShelf }) {
 }
 
 export default function Player({
-  playback, displayedTrack, queue, onSelect, onMove, onRemove, onPlay, onPause,
+  playback, displayedTrack, queue, onSelect, onMove, onRemove, onClearQueue, onPlay, onPause,
   onSeek, onVolume, onOpenShelf, onSaveTrack, turntableStyle, onChangeTurntable,
 }) {
   const { track, status, position, duration, notice } = playback
@@ -145,7 +154,8 @@ export default function Player({
           </div>
         </div>
       </section>
-      <Queue entries={queue} active={active} onSelect={onSelect} onMove={onMove} onRemove={onRemove} onOpenShelf={onOpenShelf} />
+      <Queue entries={queue} active={active} onSelect={onSelect} onMove={onMove} onRemove={onRemove}
+        onClearQueue={onClearQueue} onOpenShelf={onOpenShelf} />
     </>
   )
 }

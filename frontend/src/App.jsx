@@ -242,6 +242,7 @@ export default function App() {
             onSelect={selectTrack}
             onMove={(index, direction) => setQueue(items => moveQueueItem(items, index, direction))}
             onRemove={item => setQueue(items => items.filter(entry => trackKey(entry) !== trackKey(item)))}
+            onClearQueue={() => setQueue([])}
             onPlay={engine.play}
             onPause={engine.pause}
             onSeek={engine.seek}
