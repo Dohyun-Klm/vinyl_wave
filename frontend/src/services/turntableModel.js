@@ -19,13 +19,14 @@ function texture(size, paint, color = false) {
   return result
 }
 
-function paintLabel(context, size, image, logo) {
+function paintLabel(context, size, image, logo, copper) {
   if (image) {
     paintLabelArtwork(context, size, image)
     return
   }
-  context.fillStyle = '#e4d4ad'
+  context.fillStyle = copper ? '#1c1b19' : '#e4d4ad'
   context.fillRect(0, 0, size, size)
+  if (copper) return
   context.strokeStyle = '#ad9870'
   context.lineWidth = 1.3
   for (const radius of [.405, .386, .115]) {
@@ -42,7 +43,7 @@ function paintLabel(context, size, image, logo) {
   context.fillRect(size * .41, size * .67, size * .18, 1)
 }
 
-function makeMaterials() {
+function makeMaterials(copper) {
   const grain = texture(512, (context, size) => {
     for (let row = 0; row < size; row++) {
       const shade = 153 + Math.round(27 * Math.sin(row * 19.41) + 13 * Math.sin(row * .35))
@@ -88,7 +89,7 @@ function makeMaterials() {
     context.fillRect(0, 0, size, size)
   }, true)
   vinylColor.anisotropy = 4
-  const label = texture(256, paintLabel, true)
+  const label = texture(256, (context, size) => paintLabel(context, size, null, null, copper), true)
   const underbody = texture(256, (context, size) => {
     context.fillStyle = '#211409'
     context.filter = 'blur(10px)'
@@ -114,11 +115,18 @@ function makeMaterials() {
       map: brushedColor, metalness: .95, roughness: .49,
       roughnessMap: grain, bumpMap: grain, bumpScale: .004, anisotropy: .68,
     }),
+    ...(copper && {
+      copperBody: new MeshPhysicalMaterial({
+        color: 0x925b48, metalness: .55, roughness: .52,
+        roughnessMap: grain, bumpMap: grain, bumpScale: .004, anisotropy: .68,
+      }),
+    }),
     chrome: new MeshPhysicalMaterial({ color: 0xd8ccc0, metalness: 1, roughness: .20 }),
     graphite: new MeshPhysicalMaterial({ color: 0x242423, metalness: .32, roughness: .48 }),
     rubber: new MeshPhysicalMaterial({ color: 0x1c1b19, roughness: .83 }),
     record: new MeshPhysicalMaterial({
-      map: vinylColor, roughness: .39, bumpMap: vinylColor, bumpScale: .032,
+      map: vinylColor, color: copper ? 0x747474 : 0xffffff,
+      roughness: copper ? .51 : .39, bumpMap: vinylColor, bumpScale: .032,
       specularIntensity: .57, anisotropy: .43, anisotropyMap: grooveDirection,
     }),
     paper: new MeshPhysicalMaterial({ map: label, roughness: .8 }),
@@ -159,7 +167,7 @@ function addChassis(deck, m) {
     }
   }
   box(deck, m.graphite, 4.64, .083, 3.40, 0, .142, 0, .02)
-  box(deck, m.brushed, 4.72, .35, 3.48, 0, .346, 0, .022)
+  box(deck, m.copperBody ?? m.brushed, 4.72, .35, 3.48, 0, .346, 0, .022)
 
   for (const [x, z, radius, height] of [[-1.92, 1.27, .16, .23], [1.91, 1.10, .103, .17]]) {
     drum(deck, m.graphite, radius + .026, .017, x, .53, z)
@@ -210,14 +218,16 @@ function addRecord(deck, m) {
   return lp
 }
 
-function addTonearm(deck, m) {
+function addTonearm(deck, m, copper) {
+  const brushed = copper ? m.graphite : m.brushed
+  const chrome = copper ? m.graphite : m.chrome
   const x = 1.67
   const z = -1.19
   drum(deck, m.graphite, .31, .086, x, .56, z)
-  drum(deck, m.chrome, .277, .032, x, .619, z)
+  drum(deck, chrome, .277, .032, x, .619, z)
   drum(deck, m.graphite, .242, .126, x, .676, z)
-  drum(deck, m.brushed, .18, .123, x, .774, z)
-  const lever = drum(deck, m.chrome, .024, .26, x + .31, .683, z + .026, 20)
+  drum(deck, brushed, .18, .123, x, .774, z)
+  const lever = drum(deck, chrome, .024, .26, x + .31, .683, z + .026, 20)
   lever.rotation.z = Math.PI / 2
   box(deck, m.graphite, .122, .064, .106, x + .46, .683, z + .026, .012)
   const rest = drum(deck, m.graphite, .035, .20, 1.60, .622, .30, 20)
@@ -226,23 +236,23 @@ function addTonearm(deck, m) {
   arm.position.set(x, .888, z)
   deck.add(arm)
   box(arm, m.graphite, .177, .154, .209, 0, 0, -.008, .016)
-  box(arm, m.brushed, .292, .044, .211, 0, .093, -.036, .009)
+  box(arm, brushed, .292, .044, .211, 0, .093, -.036, .009)
   for (const side of [-.128, .128]) {
-    box(arm, m.chrome, .035, .214, .192, side, 0, -.037, .009)
+    box(arm, chrome, .035, .214, .192, side, 0, -.037, .009)
     const pin = drum(arm, m.graphite, .035, .010, side * 1.16, 0, -.037, 24)
     pin.rotation.z = Math.PI / 2
   }
-  const weight = drum(arm, m.brushed, .14, .26, 0, .025, -.245, 64)
+  const weight = drum(arm, brushed, .14, .26, 0, .025, -.245, 64)
   weight.rotation.x = Math.PI / 2
-  const weightRim = drum(arm, m.chrome, .143, .022, 0, .025, -.35, 64)
+  const weightRim = drum(arm, chrome, .143, .022, 0, .025, -.35, 64)
   weightRim.rotation.x = Math.PI / 2
   const course = new CatmullRomCurve3([
     new Vector3(0, 0, .08), new Vector3(.035, .013, .56), new Vector3(.048, -.008, 1.11),
     new Vector3(-.037, -.053, 1.44), new Vector3(-.205, -.087, 1.64),
     new Vector3(-.25, -.097, 1.90),
   ])
-  piece(arm, new TubeGeometry(course, 45, .034, 14, false), m.chrome, 0, 0, 0)
-  box(arm, m.brushed, .196, .050, .283, -.25, -.115, 1.99, .009)
+  piece(arm, new TubeGeometry(course, 45, .034, 14, false), chrome, 0, 0, 0)
+  box(arm, brushed, .196, .050, .283, -.25, -.115, 1.99, .009)
   box(arm, m.graphite, .157, .053, .158, -.25, -.162, 2.054, .009)
   box(arm, m.chrome, .103, .016, .043, -.25, -.19, 2.107, .005)
   piece(arm, new CylinderGeometry(.011, .003, .024, 10), m.chrome, -.25, -.205, 2.098)
@@ -252,25 +262,27 @@ function addTonearm(deck, m) {
   return arm
 }
 
-export function makeTurntableModel(onTextureLoad) {
+export function makeTurntableModel(onTextureLoad, copper) {
   const deck = new Group()
-  const m = makeMaterials()
+  const m = makeMaterials(copper)
   addChassis(deck, m)
   const lp = addRecord(deck, m)
-  const arm = addTonearm(deck, m)
-  const logo = new Image()
+  const arm = addTonearm(deck, m, copper)
+  const logo = copper ? null : new Image()
   let artwork
   function label(image) {
     artwork = image
-    paintLabel(m.label.image.getContext('2d'), m.label.image.width, image, logo)
+    paintLabel(m.label.image.getContext('2d'), m.label.image.width, image, logo, copper)
     m.label.needsUpdate = true
   }
-  logo.onload = () => {
-    if (artwork) return
-    label()
-    onTextureLoad()
+  if (logo) {
+    logo.onload = () => {
+      if (artwork) return
+      label()
+      onTextureLoad()
+    }
+    logo.src = '/vinyl_wave_logo.png'
   }
-  logo.src = '/vinyl_wave_logo.png'
   const vinylPhoto = new Image()
   vinylPhoto.onload = () => {
     const canvas = m.vinylColor.image
@@ -288,7 +300,7 @@ export function makeTurntableModel(onTextureLoad) {
     deck, lp, arm,
     label,
     dispose() {
-      logo.onload = null
+      if (logo) logo.onload = null
       vinylPhoto.onload = null
       deck.traverse(object => object.geometry?.dispose())
       for (const [name, value] of Object.entries(m)) {

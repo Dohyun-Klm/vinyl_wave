@@ -13,6 +13,7 @@ import './styles/vinyl-player.css'
 import './components/Collection.css'
 
 const turntablePreference = 'vinyl-wave-turntable'
+const turntableStyles = ['c', 'silver', 'copper']
 
 export default function App() {
   const [screen, setScreen] = useState(() => window.location.pathname === '/admin' ? 'admin' : 'entrance')
@@ -20,8 +21,12 @@ export default function App() {
   const [motionPaused, setMotionPaused] = useState(false)
   const [turntableStyle, setTurntableStyle] = useState(() => {
     const preset = new URLSearchParams(window.location.search).get('turntable')
-    if (preset === 'c' || preset === 'silver') return preset
-    try { return localStorage.getItem(turntablePreference) === 'c' ? 'c' : 'silver' } catch { return 'silver' }
+    if (turntableStyles.includes(preset)) return preset
+    try {
+      const saved = localStorage.getItem(turntablePreference)
+      if (turntableStyles.includes(saved)) return saved
+    } catch { /* The default is available without browser storage. */ }
+    return 'silver'
   })
   const [user, setUser] = useState(null)
   const [sessionReady, setSessionReady] = useState(false)

@@ -78,7 +78,7 @@ function reflectCafe(renderer, silver) {
   return reflection
 }
 
-export function mountTurntable(host, view, silverModel) {
+export function mountTurntable(host, view, silverModel, variant) {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true })
   const scene = new Scene()
   const close = view === 'detail'
@@ -86,8 +86,8 @@ export function mountTurntable(host, view, silverModel) {
   const start = new Vector3(.20, 3.44, 11)
   const end = close ? new Vector3(0, 6.33, 9.90) : start
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  const model = silverModel ?? makeTurntableModel(requestDraw)
-  renderer.domElement.dataset.model = model.deck.userData.sculptRuntime ? 'silver' : 'c'
+  const model = silverModel ?? makeTurntableModel(requestDraw, variant === 'copper')
+  renderer.domElement.dataset.model = variant
   const environment = reflectCafe(renderer, Boolean(silverModel))
 
   renderer.setClearColor(0x000000, 0)

@@ -123,6 +123,7 @@ export default function Player({
             <select value={turntableStyle} onChange={event => onChangeTurntable(event.target.value)}>
               <option value="c">Type A</option>
               <option value="silver">Type B</option>
+              <option value="copper">Type C</option>
             </select>
           </label>
         </div>

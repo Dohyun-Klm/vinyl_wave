@@ -6,7 +6,6 @@ export default function Turntable({ track, status = 'idle', position = 0, durati
   const activeScene = useRef(null)
   const playback = useRef(null)
   const artworkUrl = track?.artworkUrl
-  const useSilverModel = variant === 'silver'
 
   useEffect(() => {
     playback.current = { status, artworkUrl, position, duration }
@@ -18,7 +17,7 @@ export default function Turntable({ track, status = 'idle', position = 0, durati
     async function mount() {
       const { mountTurntable } = await import('../services/turntableScene.js')
       let model
-      if (useSilverModel) {
+      if (variant === 'silver') {
         const { makeSilverTurntable } = await import('../services/silver-turntable/sculpt-turntable-model.js')
         if (mounted) model = await makeSilverTurntable({ cafe: true })
       }
@@ -27,7 +26,7 @@ export default function Turntable({ track, status = 'idle', position = 0, durati
         return
       }
       try {
-        activeScene.current = mountTurntable(host.current, view, model)
+        activeScene.current = mountTurntable(host.current, view, model, variant)
         activeScene.current.update(playback.current)
       } catch (error) {
         if (!activeScene.current) model?.dispose()
@@ -40,7 +39,7 @@ export default function Turntable({ track, status = 'idle', position = 0, durati
       activeScene.current?.dispose()
       activeScene.current = null
     }
-  }, [view, useSilverModel])
+  }, [view, variant])
 
   return (
     <span className="turntable" data-view={view} data-status={status} aria-hidden="true" ref={host} />
