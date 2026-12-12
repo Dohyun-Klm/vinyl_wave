@@ -230,6 +230,19 @@ export function connectSoundCloud(widget, events, playlist, emit) {
   }
 }
 
+function readSoundCloudPlaylist(widget, events, emit) {
+  let connected = true
+  widget.bind(events.READY, () => widget.getSounds(sounds => {
+    if (connected) emit('playlist', sounds)
+  }))
+  widget.bind(events.ERROR, () => emit('error', { message: 'SoundCloud 수록곡을 불러오지 못했어요.' }))
+  return () => {
+    connected = false
+    widget.unbind(events.READY)
+    widget.unbind(events.ERROR)
+  }
+}
+
 export function connectOfficialPlayer(platform, iframe, playlist, onEvent, readPlaylist = false) {
   let connected = true
   let disconnect
@@ -238,9 +251,13 @@ export function connectOfficialPlayer(platform, iframe, playlist, onEvent, readP
   }
   loadSdk(platform).then(sdk => {
     if (!connected) return
-    disconnect = platform === 'youtube'
-      ? connectYouTube(sdk, iframe, playlist, emit, readPlaylist)
-      : connectSoundCloud(sdk.Widget(iframe), sdk.Widget.Events, playlist, emit)
+    if (platform === 'youtube') disconnect = connectYouTube(sdk, iframe, playlist, emit, readPlaylist)
+    else {
+      const widget = sdk.Widget(iframe)
+      disconnect = readPlaylist
+        ? readSoundCloudPlaylist(widget, sdk.Widget.Events, emit)
+        : connectSoundCloud(widget, sdk.Widget.Events, playlist, emit)
+    }
   }).catch(() => emit('connection'))
   return () => {
     connected = false

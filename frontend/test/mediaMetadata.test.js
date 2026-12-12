@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { enrichLinkedTrack, soundCloudPlaylistTracks } from '../src/services/mediaMetadata.js'
+
+test('SoundCloud sets expand to unique shareable tracks in the original order', async context => {
+  context.mock.method(globalThis, 'fetch', async input => {
+    assert.equal(new URL(input).origin, 'https://soundcloud.com')
+    return Response.json({ title: 'SoundCloud album' })
+  })
+  const first = { permalink_url: 'https://soundcloud.com/artist/first', title: 'First', user: { username: 'Artist' } }
+  const second = { permalink_url: 'https://soundcloud.com/artist/second', title: 'Second' }
+  const tracks = await soundCloudPlaylistTracks([
+    first, null, { permalink_url: 'https://example.com/private' }, second, first,
+  ], 'https://soundcloud.com/artist/sets/album', new AbortController().signal)
+  assert.deepEqual(tracks.map(({ title, artist, album, sourceUrl }) => [title, artist, album, sourceUrl]), [
+    ['First', 'Artist', 'SoundCloud album', first.permalink_url],
+    ['Second', '', 'SoundCloud album', second.permalink_url],
+  ])
+})
+
+test('a linked song uses provider metadata when available and retains its playable link', async context => {
+  context.mock.method(globalThis, 'fetch', async () => Response.json({ title: 'Track name', author_name: 'Artist' }))
+  const track = { platform: 'youtube', linkOnly: true, sourceUrl: 'https://www.youtube.com/watch?v=12s3TIigzeI', title: 'YouTube 영상' }
+  assert.deepEqual(await enrichLinkedTrack(track, new AbortController().signal), { ...track, title: 'Track name', artist: 'Artist' })
+})
