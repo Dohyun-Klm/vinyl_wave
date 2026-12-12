@@ -52,24 +52,56 @@ function sessionId(request) {
 
 function limitCredentials() {
   const windowMs = 15 * 60 * 1000
-  const counts = new Map()
+  const maxTrackedKeys = 4096
+  const loginIps = new Map()
+  const accountIps = new Map()
+  const loginUsers = new Map()
   let resetAt = 0
   let inProgress = 0
-  return handler => async (request, response) => {
+
+  function reject(response, retryMs) {
+    response.set('Retry-After', String(Math.ceil(retryMs / 1000)))
+    throw new ApiError(429, 'RATE_LIMITED')
+  }
+
+  return (handler, { login = false } = {}) => async (request, response) => {
     const now = Date.now()
     if (now >= resetAt) {
-      counts.clear()
+      loginIps.clear()
+      accountIps.clear()
+      loginUsers.clear()
       resetAt = now + windowMs
     }
+
+    if (inProgress >= 8) reject(response, 2000)
+
+    const counts = login ? loginIps : accountIps
+    const ipLimit = login ? 100 : 10
     const attempts = counts.get(request.ip) ?? 0
-    if (attempts >= 10 || inProgress >= 8 || (!counts.has(request.ip) && counts.size >= 4096)) {
-      response.set('Retry-After', String(Math.ceil((resetAt - now) / 1000)))
-      throw new ApiError(429, 'RATE_LIMITED')
+    if (attempts >= ipLimit || (!counts.has(request.ip) && counts.size >= maxTrackedKeys)) {
+      reject(response, resetAt - now)
     }
     counts.set(request.ip, attempts + 1)
     inProgress += 1
     try {
-      await handler(request, response)
+      if (!login) {
+        await handler(request, response)
+        return
+      }
+
+      const identity = credentials(fields(request.body, ['username', 'password']))
+      const { username } = identity
+      const accountAttempts = loginUsers.get(username)
+      if (accountAttempts?.count >= 20 || (!accountAttempts && loginUsers.size >= maxTrackedKeys)) {
+        reject(response, resetAt - now)
+      }
+
+      // Reserve the attempt before the async password check so concurrent requests count.
+      const entry = accountAttempts ?? { count: 0 }
+      entry.count += 1
+      loginUsers.set(username, entry)
+      await handler(request, response, identity)
+      if (loginUsers.get(username) === entry) loginUsers.delete(username)
     } finally {
       inProgress -= 1
     }
@@ -128,8 +160,7 @@ export function authentication(db, { secure, adminUsername }) {
     response.status(201).json(user)
   }))
 
-  router.post('/login', limit(async (request, response) => {
-    const { username, password } = credentials(fields(request.body, ['username', 'password']))
+  router.post('/login', limit(async (request, response, { username, password }) => {
     const saved = db.prepare('SELECT id, password_hash FROM users WHERE username = ?').get(username)
     if (!await matchesPassword(password, saved?.password_hash)) throw new ApiError(401, 'INVALID_CREDENTIALS')
     const now = Date.now()
@@ -144,7 +175,7 @@ export function authentication(db, { secure, adminUsername }) {
       return active
     })
     response.cookie(cookieName, token, { ...cookieOptions, maxAge: sessionLifetime }).json(user)
-  }))
+  }, { login: true }))
 
   router.post('/logout', (request, response) => {
     db.prepare('DELETE FROM sessions WHERE id = ?').run(sessionId(request))
